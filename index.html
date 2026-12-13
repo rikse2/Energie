@@ -109,7 +109,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
  $('#ct').onchange=()=>{keep();settings(adm)};
  $('#bmo').onchange=()=>{keep();const n=new Date(2024,S[E].billing_month,0).getDate();if(S[E].billing_day>n)S[E].billing_day=n;settings(adm)};
- if($('#out2'))$('#out2').onclick=()=>sb.auth.signOut({scope:'local'});
+ if($('#out2'))$('#out2').onclick=()=>logout();
  $('#adb').onclick=()=>{$('#adf').classList.remove('hide');$('#adb').classList.add('hide');$('#ada').focus()};
  $('#ads').onclick=async()=>{const mo=$('#adm').value,a=pn($('#ada').value);if(!mo||isNaN(a)){msg='Vyplňte měsíc a částku zálohy.';ok='';keep();settings(adm);return}keep();
   const{error}=await sb.from('advance_changes').insert({user_id:V,energy:E,from_month:mo+'-01',amount:a});msg=error?'Nepodařilo se přidat: '+error.message:'';ok=error?'':'Změna zálohy přidána.';const d=S[E];await load();if(error)S[E]=d;render()};
@@ -122,7 +122,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  $('#sv').onclick=()=>save(false);
  if($('#sva'))$('#sva').onclick=e=>{const b=e.target;if(!b.dataset.s){b.dataset.s=1;b.textContent='Opravdu přepsat ceny všem?';return}save(true)}}
 async function api(body){const{data,error}=await sb.functions.invoke('admin-users',{body});if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}return data}
-async function loadAU(){try{AU=(await api({action:'list'})).users;msg=msg||''}catch(e){AU=[];if(/přihlášen/.test(e.message)){await sb.auth.signOut({scope:'local'});msg='Přihlášení vypršelo, přihlaste se prosím znovu.';return}msg='Nepodařilo se načíst uživatele: '+e.message}}
+async function loadAU(){try{AU=(await api({action:'list'})).users;msg=msg||''}catch(e){AU=[];if(/přihlášen/.test(e.message)){await logout('Přihlášení vypršelo, přihlaste se prosím znovu.');return}msg='Nepodařilo se načíst uživatele: '+e.message}}
 const dt=d=>d?new Date(d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'nikdy';
 async function admin(){const m=$('#m');if(AU==null){m.innerHTML='<h2>Správa</h2><div class="card mut">Načítám…</div>';await loadAU();if(!me)return}
  const row=x=>{const sel=EU==x.id,self=x.id==me.id;return `<div class="row" style="flex-wrap:wrap"><span style="flex:1;min-width:0"><b>${esc(x.full_name||'–')}</b> <span class="bdg ${x.role=='admin'?'adm':''}">${x.role=='admin'?'Správce':'Uživatel'}</span><br><span class="mut" style="word-break:break-all">${esc(x.email)}</span><br><span class="mut">Poslední přihlášení: ${dt(x.last_sign_in_at)}</span></span><button class="del" style="background:var(--bg);color:var(--pri)" data-u="${x.id}">${sel?'Zavřít':'Upravit'}</button>
@@ -143,7 +143,10 @@ async function admin(){const m=$('#m');if(AU==null){m.innerHTML='<h2>Správa</h2
  $('#nadd').onclick=()=>{const e=$('#ne').value.trim(),p=$('#np').value;if(!e||p.length<8){msg='Vyplňte e-mail a heslo (alespoň 8 znaků).';ok='';admin();return}run({action:'create',email:e,password:p,full_name:$('#nn').value,role:$('#nr').value},'Účet '+e+' je založený s heslem: '+p)};
  $('#bk').onclick=async()=>{const st=(await sb.from('energy_settings').select('*')).data||[],ad=(await sb.from('advance_changes').select('*')).data||[];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({exported:new Date().toISOString(),profiles:U,settings:st,advance_changes:ad,readings:R},null,1)],{type:'application/json'}));a.download='moje-energie-zaloha.json';a.click()}}
 document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{E=b.dataset.e;msg=ok='';render()});
-$('#out').onclick=()=>sb.auth.signOut({scope:'local'});
+$('#out').onclick=()=>logout();
+async function logout(m){try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+ try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+ me=null;V=null;T='home';AU=null;EU=null;msg=m||'';ok='';['out','sw','nav','vu'].forEach(i=>$('#'+i).classList.add('hide'));login()}
 async function start(){const{data}=await sb.auth.getSession();me=data.session?data.session.user:null;if(me)load();else{['out','sw','nav','vu'].forEach(i=>$('#'+i).classList.add('hide'));login()}}
 sb.auth.onAuthStateChange((ev,s)=>{if(ev=='PASSWORD_RECOVERY'){me=s.user;newpw()}else if(ev=='SIGNED_OUT'){me=null;V=null;T='home';start()}else if(ev=='SIGNED_IN'&&!me){me=s.user;msg=ok='';load()}});
 start();
