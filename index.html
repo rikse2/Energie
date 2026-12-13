@@ -33,7 +33,7 @@ const sb=supabase.createClient('https://acadpgupirgepvtbnklf.supabase.co','eyJhb
 const $=s=>document.querySelector(s),f=n=>(+n||0).toLocaleString('cs-CZ',{maximumFractionDigits:2}),kc=n=>f(Math.round(n))+' Kč',pn=v=>parseFloat(String(v).replace(',','.'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAP={coef:'conversion',price:'price_per_kwh',priceLow:'price_low_per_kwh',dist:'distribution_price_per_kwh',distLow:'distribution_price_low_per_kwh',fee:'monthly_fee',distFee:'distribution_monthly_fee',adv:'monthly_advance',bm:'billing_month',bd:'billing_day',two:'two_tariffs',sup:'supplier',tar:'tariff_name'};
-let E='gas',T='home',me=null,P=null,S={gas:{},electricity:{}},R=[],U=[],F=[],msg='',ok='';
+let E='gas',T='home',me=null,AU=null,EU=null,P=null,S={gas:{},electricity:{}},R=[],U=[],F=[],msg='',ok='';
 function setOf(){const o={};const s=S[E]||{};for(const k in MAP)o[k]=s[MAP[k]]??(k=='coef'?1:k=='bm'||k=='bd'?1:k=='two'?false:'');return o}
 async function load(){const [p,s,r]=await Promise.all([sb.from('profiles').select('*').eq('id',me.id).single(),sb.from('energy_settings').select('*').eq('user_id',me.id),sb.from('readings').select('*').order('reading_date')]);
  P=p.data;S={gas:{},electricity:{}};(s.data||[]).forEach(x=>S[x.energy]=x);R=r.data||[];
@@ -54,7 +54,7 @@ function newpw(){$('#m').innerHTML=`<h2>Nové heslo</h2><div class="card"><label
 function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u=E=='gas'?'m³':'kWh',m=$('#m');
  $('#out').classList.remove('hide');$('#sw').classList.remove('hide');$('#nav').classList.remove('hide');
  $('#nav').innerHTML=[['home','Přehled'],['new','Nový odečet'],['hist','Historie'],['set','Nastavení'],...(adm?[['adm','Správa']]:[])].map(x=>`<button data-t="${x[0]}" class="${T==x[0]?'on':''}">${x[1]}</button>`).join('');
- document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;msg=ok='';render()});
+ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;msg=ok='';if(T=='adm'){AU=null;EU=null}render()});
  document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.e==E));
  if(T=='home'){const r=calc();m.innerHTML='<h2>Přehled – '+(E=='gas'?'plyn':'elektřina')+'</h2>'+(r?`<div class="card res ${r.diff>=0?'ok':'bad'}"><div class="mut">${r.diff>=0?'Přeplatek':'Nedoplatek'}</div><div class="big">${kc(Math.abs(r.diff))}</div><div class="mut">od ${r.from} do ${r.to}</div></div><div class="card"><div class="row"><span>Spotřeba</span><b>${f(r.vt+r.nt)} kWh</b></div><div class="row"><span>Náklady</span><b>${kc(r.cost)}</b></div><div class="row"><span>Zaplacené zálohy</span><b>${kc(r.paid)}</b></div></div><div class="card"><b>Spotřeba mezi odečty (kWh)</b>${chart()}</div>`:'<div class="card">Pro výpočet zadejte alespoň dva odečty a ceny v Nastavení.</div>')}
  if(T=='new'){const l=rs().pop();m.innerHTML=`<h2>Nový odečet</h2><div class="card"><label>Datum</label><input id="d" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Stav měřidla (${u})${c.two?' – vysoký tarif':''}</label><input id="v" inputmode="decimal" placeholder="${l?f(l.value):'např. 1234,5'}">${c.two?'<label>Nízký tarif (kWh)</label><input id="vl" inputmode="decimal" placeholder="např. 987,3">':''}<div class="err">${esc(msg)}</div><button class="btn" id="ok">Zapsat odečet</button></div>`;
@@ -70,8 +70,28 @@ function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u
    let{data,error}=await sb.from('energy_settings').update(o).eq('user_id',me.id).eq('energy',E).select();
    if(!error&&!(data&&data.length))({error}=await sb.from('energy_settings').insert({...o,user_id:me.id,energy:E}));
    if(error){msg='Nepodařilo se uložit: '+error.message;ok=''}else{msg='';ok='Uloženo.';await load();ok='Uloženo.'}render()}}
- if(T=='adm'&&adm){m.innerHTML=`<h2>Správa</h2><div class="card"><b>Uživatelé</b>${U.map(x=>`<div class="row"><span>${esc(x.full_name||'–')}<br><span class="mut">${esc(x.email)}</span></span><b>${esc(x.role)}</b></div>`).join('')}<p class="mut">Nové účty a resetování hesel zatím zakládejte v Supabase → Authentication.</p></div><div class="card"><b>Neúspěšná přihlášení</b>${F.length?F.map(x=>`<div class="row"><span>${esc(x.email)}</span><span class="mut">${new Date(x.created_at).toLocaleString('cs-CZ')}</span></div>`).join(''):'<p class="mut">Žádná.</p>'}</div><button class="btn sec" id="bk">Stáhnout zálohu (JSON)</button>`;
-  $('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({exported:new Date().toISOString(),profiles:U,settings:S,readings:R},null,1)],{type:'application/json'}));a.download='moje-energie-zaloha.json';a.click()}}}
+ if(T=='adm'&&adm)admin()}
+async function api(body){const{data,error}=await sb.functions.invoke('admin-users',{body});if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}return data}
+async function loadAU(){try{AU=(await api({action:'list'})).users;msg=msg||''}catch(e){AU=[];msg='Nepodařilo se načíst uživatele: '+e.message}}
+const dt=d=>d?new Date(d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'nikdy';
+async function admin(){const m=$('#m');if(AU==null){m.innerHTML='<h2>Správa</h2><div class="card mut">Načítám…</div>';await loadAU()}
+ const row=x=>{const sel=EU==x.id,self=x.id==me.id;return `<div class="row" style="flex-wrap:wrap"><span style="flex:1;min-width:0"><b>${esc(x.full_name||'–')}</b>${x.role=='admin'?' <span class="mut">(správce)</span>':''}<br><span class="mut" style="word-break:break-all">${esc(x.email)}</span><br><span class="mut">Poslední přihlášení: ${dt(x.last_sign_in_at)}</span></span><button class="del" style="background:var(--bg);color:var(--pri)" data-u="${x.id}">${sel?'Zavřít':'Upravit'}</button>
+  ${sel?`<div style="flex-basis:100%"><label>Jméno</label><input id="un" value="${esc(x.full_name)}"><button class="btn sec" id="usn">Uložit jméno</button>
+  <label>Nové heslo (min. 8 znaků)</label><input id="up" type="text" autocomplete="off" placeholder="napište nové heslo"><button class="btn sec" id="usp">Nastavit heslo</button>
+  ${self?'':`<label>Role</label><select id="ur"><option value="user">Uživatel</option><option value="admin" ${x.role=='admin'?'selected':''}>Správce</option></select><button class="btn sec" id="usr">Uložit roli</button><button class="btn" style="background:var(--bad)" id="udl">Smazat účet</button>`}</div>`:''}</div>`};
+ m.innerHTML=`<h2>Správa</h2>${msg?`<div class="card err" style="margin-top:0">${esc(msg)}</div>`:''}${ok?`<div class="card ok2" style="margin-top:0">${esc(ok)}</div>`:''}
+ <div class="card"><b>Uživatelé</b>${(AU||[]).map(row).join('')||'<p class="mut">Žádní.</p>'}</div>
+ <div class="card"><b>Přidat uživatele</b><label>Jméno</label><input id="nn" placeholder="např. Soňa"><label>E-mail</label><input id="ne" type="email" autocomplete="off" placeholder="jmeno@seznam.cz"><label>Heslo (min. 8 znaků)</label><input id="np" type="text" autocomplete="off" placeholder="heslo pro první přihlášení"><label>Role</label><select id="nr"><option value="user">Uživatel</option><option value="admin">Správce</option></select><button class="btn" id="nadd">Založit účet</button><p class="mut">Heslo předejte uživateli osobně.</p></div>
+ <div class="card"><b>Neúspěšná přihlášení</b>${F.length?F.map(x=>`<div class="row"><span>${esc(x.email)}</span><span class="mut">${new Date(x.created_at).toLocaleString('cs-CZ')}</span></div>`).join(''):'<p class="mut">Žádná.</p>'}</div><button class="btn sec" id="bk">Stáhnout zálohu (JSON)</button>`;
+ const run=async(body,good,close)=>{msg=ok='';try{await api(body);ok=good;if(close)EU=null;await loadAU();if(body.action!='set_password')await load();else admin()}catch(e){msg=e.message;admin()}window.scrollTo(0,0)};
+ m.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{EU=EU==b.dataset.u?null:b.dataset.u;msg=ok='';admin()});
+ const u=AU&&AU.find(x=>x.id==EU);
+ if(u){$('#usn').onclick=()=>run({action:'set_name',id:u.id,full_name:$('#un').value},'Jméno uloženo.');
+  $('#usp').onclick=()=>{const p=$('#up').value;if(p.length<8){msg='Heslo musí mít alespoň 8 znaků.';ok='';admin();return}run({action:'set_password',id:u.id,password:p},'Heslo pro '+u.email+' je nastavené: '+p,true)};
+  if($('#usr'))$('#usr').onclick=()=>run({action:'set_role',id:u.id,role:$('#ur').value},'Role uložena.');
+  if($('#udl'))$('#udl').onclick=e=>{const b=e.target;if(!b.dataset.s){b.dataset.s=1;b.textContent='Opravdu smazat i se všemi odečty?';return}run({action:'delete',id:u.id},'Účet '+u.email+' byl smazán.',true)}}
+ $('#nadd').onclick=()=>{const e=$('#ne').value.trim(),p=$('#np').value;if(!e||p.length<8){msg='Vyplňte e-mail a heslo (alespoň 8 znaků).';ok='';admin();return}run({action:'create',email:e,password:p,full_name:$('#nn').value,role:$('#nr').value},'Účet '+e+' je založený s heslem: '+p)};
+ $('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({exported:new Date().toISOString(),profiles:U,settings:S,readings:R},null,1)],{type:'application/json'}));a.download='moje-energie-zaloha.json';a.click()}}
 document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{E=b.dataset.e;msg=ok='';render()});
 $('#out').onclick=()=>sb.auth.signOut();
 async function start(){const{data}=await sb.auth.getSession();me=data.session?data.session.user:null;if(me)load();else{['out','sw','nav'].forEach(i=>$('#'+i).classList.add('hide'));login()}}
