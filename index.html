@@ -46,6 +46,7 @@ input,select{height:60px;line-height:1.4}input[type=date],input[type=month]{-web
 .cchart{position:relative;margin-top:6px}.cchart .grid{position:absolute;left:0;right:0;top:10px;height:134px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.cchart .grid i{display:block;border-top:1px dashed var(--bd)}.cchart .bars2{position:relative}.bars2 .pr{height:134px}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-weight:800;font-size:13px;white-space:nowrap}.pill.up{background:var(--badb);color:var(--bad)}.pill.dn{background:var(--okb);color:var(--ok)}.pill.eq{background:var(--bg);color:var(--mut)}
 .ctab .ct:nth-child(odd):not(.ch){background:color-mix(in oklch,var(--bg) 60%,transparent)}.ctab .ct{padding:8px 6px;border-radius:8px;border-bottom:0;grid-template-columns:3rem 1fr 1fr 4.4rem}.ctab .ch{border-bottom:2px solid var(--bd);border-radius:0}
+.mchips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.mchip{font:inherit;font-size:14px;font-weight:800;padding:8px 0;border-radius:10px;border:2px solid var(--pri);background:color-mix(in oklch,var(--pri) 14%,var(--card));color:var(--pri);cursor:pointer}.mchip::before{content:'✓ ';font-size:12px}.mchip.off{border-color:var(--bd);background:var(--bg);color:var(--mut);text-decoration:line-through}.mchip.off::before{content:''}
 .hide{display:none!important}
 </style></head><body>
 <header><span id="ttl">Moje energie</span><span style="display:flex;gap:8px;flex:0 0 auto"><button id="thm" aria-label="Přepnout světlý / tmavý režim" title="Světlý / tmavý režim">🌙</button><button id="out" class="hide">Odhlásit</button></span></header>
@@ -65,13 +66,17 @@ async function load(){if(!V)V=me.id;const [p,s,r,ac]=await Promise.all([sb.from(
  if(P&&P.role=='admin'){const [u,l]=await Promise.all([sb.from('profiles').select('*').order('created_at'),sb.from('login_events').select('*').order('created_at',{ascending:false}).limit(40)]);U=u.data||[];F=l.data||[]}render()}
 function rs(){return R.filter(x=>x.energy==E&&x.user_id==V).sort((a,b)=>a.reading_date<b.reading_date?-1:1)}
 const kw=(r,c)=>({a:r.value*c,b:(r.value_low||0)*c});
-function calc(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;const last=L[L.length-1],t=new Date(last.reading_date),y=t.getFullYear();
- let st=new Date(y,c.bm-1,c.bd);if(st>t)st=new Date(y-1,c.bm-1,c.bd);const ss=st.toISOString().slice(0,10);
- const base=[...L].reverse().find(r=>r.reading_date<=ss)||L[0];if(base==last)return null;const a=kw(base,k),b=kw(last,k),vt=b.a-a.a,nt=b.b-a.b,mo=(t-new Date(base.reading_date))/864e5/30.44;
- const cost=vt*(+c.price+ +c.dist)+(c.two?nt*(+c.priceLow+ +c.distLow):0)+mo*(+c.fee+ +c.distFee),paid=paidAdv(base.reading_date,last.reading_date,+c.adv||0);return{vt,nt,cost,paid,diff:paid-cost,from:base.reading_date,to:last.reading_date}}
-function paidAdv(from,to,def){const ch=A.filter(x=>x.energy==E).map(x=>({d:x.from_month.slice(0,10),a:+x.amount})).sort((a,b)=>a.d<b.d?-1:1);
- const at=d=>{let v=def;ch.forEach(x=>{if(x.d<=d)v=x.a});return v};const pts=[from,...ch.map(x=>x.d).filter(d=>d>from&&d<to),to];let sum=0;
- for(let i=0;i<pts.length-1;i++)sum+=(new Date(pts[i+1])-new Date(pts[i]))/864e5/30.44*at(pts[i]);return sum}
+const p2=n=>String(n).padStart(2,'0');
+function pStartAt(ref){const c=setOf(),y=+ref.slice(0,4);let x=y+'-'+p2(c.bm)+'-'+p2(c.bd);if(x>ref)x=(y-1)+'-'+p2(c.bm)+'-'+p2(c.bd);return x}
+function calc(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;const last=L[L.length-1],to=last.reading_date,ss=pStartAt(to);
+ let from,va,vl;const iv=ip(L,ss,'value');
+ if(iv!=null){from=ss;va=iv;vl=c.two?ip(L,ss,'value_low'):0}else{const f=L.find(r=>r.reading_date>=ss);if(!f||f==last)return null;from=f.reading_date;va=+f.value;vl=+(f.value_low||0)}
+ if(from>=to)return null;const vt=(+last.value-va)*k,nt=c.two?(+(last.value_low||0)-vl)*k:0,mo=(Date.parse(to)-Date.parse(from))/864e5/30.44;
+ const cost=vt*(+c.price+ +c.dist)+(c.two?nt*(+c.priceLow+ +c.distLow):0)+mo*(+c.fee+ +c.distFee),paid=paidAdv(from,to,+c.adv||0,(S[E]||{}).skip_months||[]);return{vt,nt,cost,paid,diff:paid-cost,from,to}}
+function paidAdv(from,to,def,skip){const ch=A.filter(x=>x.energy==E).map(x=>({d:x.from_month.slice(0,10),a:+x.amount})).sort((a,b)=>a.d<b.d?-1:1);
+ const at=d=>{let v=def;ch.forEach(x=>{if(x.d<=d)v=x.a});return v},D=Date.parse;let y=+from.slice(0,4),m=+from.slice(5,7),sum=0;
+ for(let g=0;g<400;g++){const ms=y+'-'+p2(m)+'-01',ny=m==12?y+1:y,nm=m==12?1:m+1,me=ny+'-'+p2(nm)+'-01';if(ms>=to)break;
+  const a=Math.max(D(ms),D(from)),b=Math.min(D(me),D(to));if(b>a&&!(skip||[]).includes(m))sum+=at(ms)*(b-a)/(D(me)-D(ms));y=ny;m=nm}return sum}
 const MS=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
 function ip(L,d,key){const t=+new Date(d);let p=null,n=null;for(const r of L){const x=+new Date(r.reading_date);if(x<=t)p=r;if(x>=t&&!n)n=r}
  if(!p||!n)return null;const pt=+new Date(p.reading_date),nt=+new Date(n.reading_date),pv=+(p[key]||0),nv2=+(n[key]||0);return pt==nt?pv:pv+(nv2-pv)*(t-pt)/(nt-pt)}
@@ -148,7 +153,7 @@ const MES=['leden','únor','březen','duben','květen','červen','červenec','sr
 const nv=v=>v==null||v===''?'':String(v).replace('.',',');
 const SAZBY=[['D01d','malá spotřeba, jeden tarif'],['D02d','běžná spotřeba, jeden tarif'],['D25d','bojler – ohřev vody, NT 8 h'],['D26d','akumulační vytápění, NT 8 h'],['D27d','elektromobil, NT 8 h'],['D35d','kombinované vytápění'],['D45d','přímotop'],['D56d','tepelné čerpadlo'],['D57d','elektrické topení'],['D61d','víkendový provoz']];
 const TARIF=['price_per_kwh','price_low_per_kwh','monthly_fee','distribution_price_per_kwh','distribution_price_low_per_kwh','distribution_monthly_fee','supplier','tariff_name','contract_type','fixation_end'];
-function grab(){const o={};$('#m').querySelectorAll('[data-c]').forEach(i=>{const k=i.dataset.c;o[k]=i.dataset.t=='n'?(pn(i.value)||0):i.dataset.t=='i'?+i.value:i.value||(k=='fixation_end'?null:'')});o.two_tariffs=!!(S[E]&&S[E].two_tariffs);if(o.contract_type!='fixed')o.fixation_end=null;return o}
+function grab(){const o={};$('#m').querySelectorAll('[data-c]').forEach(i=>{const k=i.dataset.c;o[k]=i.dataset.t=='n'?(pn(i.value)||0):i.dataset.t=='i'?+i.value:i.dataset.t=='a'?JSON.parse(i.value||'[]'):i.value||(k=='fixation_end'?null:'')});o.two_tariffs=!!(S[E]&&S[E].two_tariffs);if(o.contract_type!='fixed')o.fixation_end=null;return o}
 function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tariffs,me2=U.find(x=>x.id==V)||P||{};
  const inp=(k,l,h)=>`<label>${l}</label><input data-c="${k}" data-t="n" inputmode="decimal" value="${nv(s[k])}">${h?`<p class="mut" style="margin:4px 0 0">${h}</p>`:''}`;
  const txt=(k,l)=>`<label>${l}</label><input data-c="${k}" maxlength="80" value="${esc(s[k])}">`;
@@ -165,6 +170,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  ${inp('distribution_monthly_fee',g?'Distribuce – stálá platba za měsíc (Kč)':'Distribuce – stálá platba za jistič za měsíc (Kč)')}</div>
  ${g?`<div class="conv">${inp('conversion','Přepočet: 1 m³ = kolik kWh','Přesnou hodnotu najdete na vyúčtování plynu (objemový koeficient × spalné teplo). Je jen vaše – nastavení cen všem ji nemění.')}</div>`:''}
  <h3>Zálohy</h3>${inp('monthly_advance','Měsíční záloha (Kč)')}
+ <label>Platím zálohu v těchto měsících</label><input type="hidden" data-c="skip_months" data-t="a" value="${esc(JSON.stringify(s.skip_months||[]))}"><div class="mchips">${MES.map((x,i)=>`<button type="button" class="mchip${(s.skip_months||[]).includes(i+1)?' off':''}" data-m="${i+1}" aria-pressed="${!(s.skip_months||[]).includes(i+1)}">${MS[i]}</button>`).join('')}</div><p class="mut" style="margin:6px 0 0;font-size:14px">Odškrtněte měsíc, kdy se záloha neplatí (např. kolem vyúčtování).</p>
  <label>Změny zálohy během roku</label><p class="mut" style="margin:0 0 6px">Když se záloha změní, přidejte měsíc, od kterého platí nová částka.</p>
  ${adv.map(x=>`<div class="row"><span>od <b>${MES[+x.from_month.slice(5,7)-1]} ${x.from_month.slice(0,4)}</b>: ${kc(x.amount)}</span><button class="del" data-ad="${x.id}">Smazat</button></div>`).join('')}
  <div id="adf" class="hide" style="border:2px dashed var(--bd);border-radius:16px;padding:12px;margin-top:8px"><label style="margin-top:0">Od měsíce</label><input id="adm" type="month" value="${new Date().toISOString().slice(0,7)}"><label>Nová záloha (Kč)</label><input id="ada" inputmode="decimal" placeholder="např. 2500"><button class="btn sec" id="ads">Přidat</button></div>
@@ -187,6 +193,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
   MEDIT=false;msg='';ok=(g?'EIC':'EAN')+' uložen.';await load();S[E]={...S[E],...dr};render()};
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
  $('#ct').onchange=()=>{keep();settings(adm)};
+ m.querySelectorAll('.mchip').forEach(b=>b.onclick=()=>{const h=m.querySelector('[data-c=skip_months]'),a=new Set(JSON.parse(h.value||'[]')),n=+b.dataset.m;a.has(n)?a.delete(n):a.add(n);h.value=JSON.stringify([...a].sort((x,y)=>x-y));b.classList.toggle('off',a.has(n));b.setAttribute('aria-pressed',!a.has(n))});
  if($('#rate'))$('#rate').onchange=e=>{keep();const v=e.target.value;if(v)S[E].two_tariffs=!['D01d','D02d'].includes(v);settings(adm)};
  $('#bmo').onchange=()=>{keep();const n=new Date(2024,S[E].billing_month,0).getDate();if(S[E].billing_day>n)S[E].billing_day=n;settings(adm)};
  if($('#out2'))$('#out2').onclick=()=>logout();
@@ -199,9 +206,9 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
   if(!error&&!(data&&data.length))({error}=await sb.from('energy_settings').insert({...o,user_id:V,energy:E}));
   if(!error&&all){const t={};TARIF.forEach(k=>{if(k in o)t[k]=o[k]});({error}=await sb.from('energy_settings').update(t).eq('energy',E).neq('user_id',V))}
   if(error){msg='Nepodařilo se uložit: '+error.message;ok='';settings(adm)}else{msg='';ok=all?'Uloženo a nastaveno všem uživatelům.':'Uloženo.';await load()}};
- const LB={distribution_rate:'Distribuční sazba',two_tariffs:'Dva tarify',price_per_kwh:two?'Cena VT za kWh':'Cena za kWh',price_low_per_kwh:'Cena NT za kWh',monthly_fee:'Paušál za měsíc',distribution_price_per_kwh:two?'Distribuce VT za kWh':'Distribuce za kWh',distribution_price_low_per_kwh:'Distribuce NT za kWh',distribution_monthly_fee:'Distribuce – stálá platba',conversion:'Přepočet m³ na kWh',monthly_advance:'Měsíční záloha',billing_day:'Den vyúčtování',billing_month:'Měsíc vyúčtování',supplier:'Dodavatel',tariff_name:'Název tarifu',contract_type:'Typ smlouvy',fixation_end:'Konec fixace'};
- const CT={indefinite:'Doba neurčitá',fixed:'Fixace',spot:'Spot'},sh=(k,v)=>v==null||v===''?'–':k=='two_tariffs'?(v?'ano':'ne'):k=='contract_type'?CT[v]||v:k=='billing_month'?MES[v-1]:k=='fixation_end'?dcz(v):typeof v=='number'?nv(v):String(v);
- const ask=all=>{const o=grab(),O=ORIG[E]||{},nz=(k,v)=>k=='two_tariffs'?!!v:(v??''),ch=Object.keys(o).filter(k=>LB[k]&&String(nz(k,o[k]))!==String(nz(k,O[k])));
+ const LB={distribution_rate:'Distribuční sazba',two_tariffs:'Dva tarify',price_per_kwh:two?'Cena VT za kWh':'Cena za kWh',price_low_per_kwh:'Cena NT za kWh',monthly_fee:'Paušál za měsíc',distribution_price_per_kwh:two?'Distribuce VT za kWh':'Distribuce za kWh',distribution_price_low_per_kwh:'Distribuce NT za kWh',distribution_monthly_fee:'Distribuce – stálá platba',conversion:'Přepočet m³ na kWh',monthly_advance:'Měsíční záloha',billing_day:'Den vyúčtování',billing_month:'Měsíc vyúčtování',supplier:'Dodavatel',tariff_name:'Název tarifu',contract_type:'Typ smlouvy',fixation_end:'Konec fixace',skip_months:'Neplacené zálohy'};
+ const CT={indefinite:'Doba neurčitá',fixed:'Fixace',spot:'Spot'},sh=(k,v)=>v==null||v===''?'–':k=='two_tariffs'?(v?'ano':'ne'):k=='contract_type'?CT[v]||v:k=='billing_month'?MES[v-1]:k=='fixation_end'?dcz(v):Array.isArray(v)?(v.length?v.map(n=>MES[n-1]).join(', '):'žádné'):typeof v=='number'?nv(v):String(v);
+ const ask=all=>{const o=grab(),O=ORIG[E]||{},nz=(k,v)=>k=='two_tariffs'?!!v:k=='skip_months'?JSON.stringify([...(v||[])].sort((a,b)=>a-b)):(v??''),ch=Object.keys(o).filter(k=>LB[k]&&String(nz(k,o[k]))!==String(nz(k,O[k])));
   const box=$('#cfm');if(!ch.length&&!all){msg='';ok='Nic se nezměnilo.';keep();settings(adm);return}
   box.innerHTML=`<div class="cfm"><b>${all?'Opravdu nastavit tyto ceny všem uživatelům?':'Opravdu uložit tyto změny?'}</b>${ch.length?ch.map(k=>`<div class="row"><span>${LB[k]}</span><span style="text-align:right"><s class="mut">${esc(sh(k,O[k]))}</s> → <b>${esc(sh(k,o[k]))}</b></span></div>`).join(''):'<p class="mut">Vaše vlastní nastavení se nemění.</p>'}<div style="display:flex;gap:10px"><button class="btn" id="cy">Ano</button><button class="btn sec" id="cn">Zpět</button></div></div>`;
   $('#sv').classList.add('hide');if($('#sva'))$('#sva').classList.add('hide');box.scrollIntoView({behavior:'smooth',block:'center'});
