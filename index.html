@@ -90,8 +90,10 @@ function ip(L,d,key){const t=+new Date(d);let p=null,n=null;for(const r of L){co
  if(!p||!n)return null;const pt=+new Date(p.reading_date),nt=+new Date(n.reading_date),pv=+(p[key]||0),nv2=+(n[key]||0);return pt==nt?pv:pv+(nv2-pv)*(t-pt)/(nt-pt)}
 function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;
  const last=L[L.length-1].reading_date,ps=pStartAt(last),D=Date.parse,sh=(d,n)=>(+d.slice(0,4)-n)+d.slice(4),to=sh(ps,-1);
- const seg=(a,b)=>{const va=ip(L,a,'value'),vb=ip(L,b,'value');if(va==null||vb==null)return null;if(!L.some(r=>r.reading_date>=a&&r.reading_date<=b))return null;
-  const na=c.two?ip(L,a,'value_low'):0,nb=c.two?ip(L,b,'value_low'):0,vt=(vb-va)*k,nt=c.two?(nb-na)*k:0,mo=(D(b)-D(a))/864e5/30.44;
+ const seg=(a,b)=>{const va=ip(L,a,'value');let vb=ip(L,b,'value'),b2=b,fx=1;
+  if(vb==null&&last>a&&last<b&&(D(b)-D(last))/864e5<=5){b2=last;vb=ip(L,last,'value');fx=(D(b)-D(a))/(D(last)-D(a))}
+  if(va==null||vb==null)return null;if(!L.some(r=>r.reading_date>=a&&r.reading_date<=b2))return null;
+  const na=c.two?ip(L,a,'value_low'):0,nb=c.two?ip(L,b2,'value_low'):0,vt=(vb-va)*k*fx,nt=c.two?(nb-na)*k*fx:0,mo=(D(b)-D(a))/864e5/30.44;
   return{kwh:vt+nt,vt,nt,kc:vt*(+c.price+ +c.dist)+nt*(+c.priceLow+ +c.distLow)+mo*(+c.fee+ +c.distFee)}};
  const rows=[];let y=+ps.slice(0,4),m=+ps.slice(5,7);
  for(let g=0;g<40;g++){const ms=y+'-'+p2(m)+'-01',ny=m==12?y+1:y,nm=m==12?1:m+1,me=ny+'-'+p2(nm)+'-01';if(ms>=to)break;
