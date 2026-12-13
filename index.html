@@ -26,6 +26,7 @@ h3{font-size:20px;margin:20px 0 4px}.dist{border:2px dashed var(--bd);border-rad
 .tg{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;font:inherit;font-weight:700;text-align:left;padding:14px;border:2px solid var(--inp);border-radius:16px;background:var(--card);color:var(--tx);margin-top:8px}.tg i{flex:0 0 56px;height:32px;border-radius:99px;background:var(--bd);position:relative}.tg i.on{background:var(--pri)}.tg i b{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}.tg i.on b{left:28px}
 @media(min-width:700px){nav{max-width:640px;box-sizing:border-box;margin:0 auto;border-radius:20px 20px 0 0}header{padding-left:max(16px,calc((100% - 640px)/2));padding-right:max(16px,calc((100% - 640px)/2))}}
 .bdg{display:inline-block;font-size:14px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--bg);color:var(--mut);border:1px solid var(--bd);vertical-align:2px}.bdg.adm{background:var(--pri);color:#fff;border-color:var(--pri)}
+.bars2{display:flex;align-items:flex-end;gap:2px;padding-top:10px}.bars2>div{flex:1 1 0;min-width:0;text-align:center;font-size:11px;line-height:1.3;color:var(--mut)}.bars2 .pr{display:flex;align-items:flex-end;justify-content:center;gap:1px;height:124px}.bars2 .pr i{width:40%;max-width:14px;border-radius:3px 3px 0 0}.lg{display:flex;gap:16px;font-size:15px;color:var(--mut);margin-top:8px}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
 .hide{display:none!important}
 </style></head><body>
 <header><span>Moje energie</span><button id="out" class="hide">Odhlásit</button></header>
@@ -38,7 +39,7 @@ const sb=supabase.createClient('https://acadpgupirgepvtbnklf.supabase.co','eyJhb
 const $=s=>document.querySelector(s),f=n=>(+n||0).toLocaleString('cs-CZ',{maximumFractionDigits:2}),kc=n=>f(Math.round(n))+' Kč',pn=v=>parseFloat(String(v).replace(',','.'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAP={coef:'conversion',price:'price_per_kwh',priceLow:'price_low_per_kwh',dist:'distribution_price_per_kwh',distLow:'distribution_price_low_per_kwh',fee:'monthly_fee',distFee:'distribution_monthly_fee',adv:'monthly_advance',bm:'billing_month',bd:'billing_day',two:'two_tariffs',sup:'supplier',tar:'tariff_name'};
-let E='gas',T='home',me=null,AU=null,EU=null,V=null,P=null,S={gas:{},electricity:{}},R=[],A=[],U=[],F=[],msg='',ok='';
+let E='gas',T='home',me=null,AU=null,EU=null,V=null,CMP=false,P=null,S={gas:{},electricity:{}},R=[],A=[],U=[],F=[],msg='',ok='';
 function setOf(){const o={};const s=S[E]||{};for(const k in MAP)o[k]=s[MAP[k]]??(k=='coef'?1:k=='bm'||k=='bd'?1:k=='two'?false:'');return o}
 async function load(){if(!V)V=me.id;const [p,s,r,ac]=await Promise.all([sb.from('profiles').select('*').eq('id',me.id).single(),sb.from('energy_settings').select('*').eq('user_id',V||me.id),sb.from('readings').select('*').order('reading_date'),sb.from('advance_changes').select('*').eq('user_id',V).order('from_month')]);
  P=p.data;S={gas:{},electricity:{}};(s.data||[]).forEach(x=>S[x.energy]=x);R=r.data||[];A=ac.data||[];
@@ -52,6 +53,28 @@ function calc(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;co
 function paidAdv(from,to,def){const ch=A.filter(x=>x.energy==E).map(x=>({d:x.from_month.slice(0,10),a:+x.amount})).sort((a,b)=>a.d<b.d?-1:1);
  const at=d=>{let v=def;ch.forEach(x=>{if(x.d<=d)v=x.a});return v};const pts=[from,...ch.map(x=>x.d).filter(d=>d>from&&d<to),to];let sum=0;
  for(let i=0;i<pts.length-1;i++)sum+=(new Date(pts[i+1])-new Date(pts[i]))/864e5/30.44*at(pts[i]);return sum}
+const MS=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+function ip(L,d,key){const t=+new Date(d);let p=null,n=null;for(const r of L){const x=+new Date(r.reading_date);if(x<=t)p=r;if(x>=t&&!n)n=r}
+ if(!p||!n)return null;const pt=+new Date(p.reading_date),nt=+new Date(n.reading_date),pv=+(p[key]||0),nv2=+(n[key]||0);return pt==nt?pv:pv+(nv2-pv)*(t-pt)/(nt-pt)}
+function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;const ld=new Date(L[L.length-1].reading_date);
+ const md=(y,m)=>new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);
+ const use=(y,m)=>{const a=md(y,m),b=md(y,m+1),va=ip(L,a,'value'),vb=ip(L,b,'value');if(va==null||vb==null)return null;
+  const na=c.two?ip(L,a,'value_low'):0,nb=c.two?ip(L,b,'value_low'):0,vt=(vb-va)*k,nt=c.two?(nb-na)*k:0;
+  return{kwh:vt+nt,kc:vt*(+c.price+ +c.dist)+nt*(+c.priceLow+ +c.distLow)+(+c.fee+ +c.distFee)}};
+ const end=new Date(Date.UTC(ld.getFullYear(),ld.getMonth(),1));const out=[];
+ for(let i=12;i>=1;i--){const d=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()-i,1)),Y=d.getUTCFullYear(),M=d.getUTCMonth();out.push({l:MS[M],y:Y,cur:use(Y,M),prev:use(Y-1,M)})}
+ return out}
+const fk=v=>f(Math.round(v));
+function cmpView(){const D=cmpData();if(!D)return '<p class="mut">Pro porovnání zadejte alespoň dva odečty.</p>';
+ const rows=D.filter(x=>x.cur||x.prev);if(!rows.length)return '<p class="mut">Zatím nejsou odečty pokrývající celé měsíce.</p>';
+ const mx=Math.max(1,...rows.flatMap(x=>[x.cur?x.cur.kwh:0,x.prev?x.prev.kwh:0]));
+ const both=rows.filter(x=>x.cur&&x.prev),sc=both.reduce((a,x)=>a+x.cur.kwh,0),sp=both.reduce((a,x)=>a+x.prev.kwh,0),kc1=both.reduce((a,x)=>a+x.cur.kc,0),kc0=both.reduce((a,x)=>a+x.prev.kc,0);
+ const pct=(a,b)=>b>0?Math.round((a-b)/b*100):null,pp=v=>v==null?'':`<span style="color:var(${v>0?'--bad':'--ok'});font-weight:800">${v>0?'+':''}${v} %</span>`;
+ return `<div class="lg"><span><i style="background:var(--pri)"></i>tento rok</span><span><i style="background:var(--inp)"></i>loni</span></div>
+ <div class="bars2">${rows.map(x=>`<div><div class="pr"><i style="height:${x.prev?Math.max(2,x.prev.kwh/mx*120):0}px;background:var(--inp)"></i><i style="height:${x.cur?Math.max(2,x.cur.kwh/mx*120):0}px;background:var(--pri)"></i></div>${x.l}<br>${String(x.y).slice(2)}</div>`).join('')}</div>
+ ${both.length?`<div class="row" style="margin-top:8px"><span>Celkem za ${both.length} ${both.length==1?'měsíc':both.length<5?'měsíce':'měsíců'}<br><span class="mut">tento rok / loni</span></span><b style="text-align:right">${fk(sc)} / ${fk(sp)} kWh<br>${kc(kc1)} / ${kc(kc0)} ${pp(pct(sc,sp))}</b></div>`:'<p class="mut">Loňské odečty pro stejné měsíce zatím chybí.</p>'}
+ ${rows.slice().reverse().map(x=>`<div class="row"><span><b>${x.l} ${x.y}</b><br><span class="mut">loni: ${x.prev?fk(x.prev.kwh)+' kWh · '+kc(x.prev.kc):'–'}</span></span><span style="text-align:right"><b>${x.cur?fk(x.cur.kwh)+' kWh':'–'}</b><br>${x.cur?kc(x.cur.kc):''} ${x.cur&&x.prev?pp(pct(x.cur.kwh,x.prev.kwh)):''}</span></div>`).join('')}
+ <p class="mut" style="margin-bottom:0">Měsíční spotřeba je odhad dopočítaný z odečtů. Částky jsou podle současných cen včetně distribuce a měsíčních plateb.</p>`}
 function chart(){const L=rs(),k=+setOf().coef||1,o=[];for(let i=1;i<L.length;i++){const a=kw(L[i-1],k),b=kw(L[i],k);o.push({l:L[i].reading_date.slice(5,7)+'/'+L[i].reading_date.slice(2,4),v:(b.a-a.a)+(b.b-a.b)})}
  const mx=Math.max(1,...o.map(x=>x.v));return o.length?'<div class="bars">'+o.map(x=>`<div><i style="height:${Math.max(2,x.v/mx*110)}px"></i>${f(x.v)}<br>${x.l}</div>`).join('')+'</div>':'<p class="mut">Zatím málo odečtů pro graf.</p>'}
 function login(){$('#m').innerHTML=`<h2>Přihlášení</h2><div class="card"><label>E-mail</label><input id="em" type="email" autocomplete="username"><label>Heslo</label><input id="pw" type="password" autocomplete="current-password"><div class="err">${esc(msg)}</div><div class="ok2">${esc(ok)}</div><button class="btn" id="go">Přihlásit se</button><button class="btn sec" id="fg">Zapomenuté heslo</button></div>`;
@@ -66,7 +89,7 @@ function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u
  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;msg=ok='';if(T=='adm'){AU=null;EU=null}render()});
  document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.e==E));
  if(T=='adm'){$('#sw').classList.add('hide');vu.classList.add('hide')}
- if(T=='home'){const r=calc();m.innerHTML='<h2>Přehled – '+(E=='gas'?'plyn':'elektřina')+'</h2>'+(r?`<div class="card res ${r.diff>=0?'ok':'bad'}"><div class="mut">${r.diff>=0?'Přeplatek':'Nedoplatek'}</div><div class="big">${kc(Math.abs(r.diff))}</div><div class="mut">od ${r.from} do ${r.to}</div></div><div class="card"><div class="row"><span>Spotřeba</span><b>${f(r.vt+r.nt)} kWh</b></div><div class="row"><span>Náklady</span><b>${kc(r.cost)}</b></div><div class="row"><span>Zaplacené zálohy</span><b>${kc(r.paid)}</b></div></div><div class="card"><b>Spotřeba mezi odečty (kWh)</b>${chart()}</div>`:'<div class="card">Pro výpočet zadejte alespoň dva odečty a ceny v Nastavení.</div>')}
+ if(T=='home'){const r=calc();m.innerHTML='<h2>Přehled – '+(E=='gas'?'plyn':'elektřina')+'</h2>'+(r?`<div class="card res ${r.diff>=0?'ok':'bad'}"><div class="mut">${r.diff>=0?'Přeplatek':'Nedoplatek'}</div><div class="big">${kc(Math.abs(r.diff))}</div><div class="mut">od ${r.from} do ${r.to}</div></div><div class="card"><div class="row"><span>Spotřeba</span><b>${f(r.vt+r.nt)} kWh</b></div><div class="row"><span>Náklady</span><b>${kc(r.cost)}</b></div><div class="row"><span>Zaplacené zálohy</span><b>${kc(r.paid)}</b></div></div><div class="card"><b>Spotřeba mezi odečty (kWh)</b>${chart()}</div><button class="btn sec" id="cmp">${CMP?'Skrýt porovnání':'📊 Porovnat s minulým rokem'}</button>${CMP?`<div class="card" style="margin-top:14px"><b>Po měsících – tento rok a loni</b>${cmpView()}</div>`:''}`:'<div class="card">Pro výpočet zadejte alespoň dva odečty a ceny v Nastavení.</div>');if($('#cmp'))$('#cmp').onclick=()=>{CMP=!CMP;render();if(CMP)setTimeout(()=>$('#cmp').scrollIntoView({behavior:'smooth'}),50)}}
  if(T=='new'){const l=rs().pop();m.innerHTML=`<h2>Nový odečet</h2><div class="card"><label>Datum</label><input id="d" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Stav měřidla (${u})${c.two?' – Vysoký tarif (VT, 1.8.1)':''}</label><input id="v" inputmode="decimal" placeholder="${l?f(l.value):'např. 1234,5'}">${c.two?`<label>Stav měřidla (kWh) – Nízký tarif (NT, 1.8.2)</label><input id="vl" inputmode="decimal" placeholder="${l&&l.value_low!=null?f(l.value_low):'např. 987,3'}">`:''}<div class="err">${esc(msg)}</div><button class="btn" id="ok">Zapsat odečet</button></div>`;
   $('#ok').onclick=async()=>{const d=$('#d').value,v=pn($('#v').value),vl=c.two?pn($('#vl').value):null,L=rs(),p=[...L].reverse().find(r=>r.reading_date<d);
    if(!d||isNaN(v)||(c.two&&isNaN(vl)))msg='Vyplňte všechna pole.';else if(L.some(r=>r.reading_date==d))msg='Na toto datum už odečet existuje.';else if(p&&(v<p.value||(c.two&&vl<(p.value_low||0))))msg='Stav nesmí být nižší než předchozí ('+f(p.value)+').';
