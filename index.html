@@ -95,7 +95,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  ${adv.map(x=>`<div class="row"><span>od <b>${MES[+x.from_month.slice(5,7)-1]} ${x.from_month.slice(0,4)}</b>: ${kc(x.amount)}</span><button class="del" data-ad="${x.id}">Smazat</button></div>`).join('')}
  <div id="adf" class="hide" style="border:2px dashed var(--bd);border-radius:16px;padding:12px;margin-top:8px"><label style="margin-top:0">Od měsíce</label><input id="adm" type="month" value="${new Date().toISOString().slice(0,7)}"><label>Nová záloha (Kč)</label><input id="ada" inputmode="decimal" placeholder="např. 2500"><button class="btn sec" id="ads">Přidat</button></div>
  <button class="btn sec" id="adb" style="font-size:19px;padding:12px">+ Přidat změnu zálohy</button>
- <label>Termín vyúčtování (začátek ročního období)</label><div style="display:grid;grid-template-columns:5.5rem 1fr;gap:12px"><select data-c="billing_day" data-t="i" aria-label="Den vyúčtování">${Array.from({length:28},(_,i)=>`<option value="${i+1}" ${(s.billing_day||1)==i+1?'selected':''}>${i+1}.</option>`).join('')}</select><select data-c="billing_month" data-t="i" aria-label="Měsíc vyúčtování">${MES.map((x,i)=>`<option value="${i+1}" ${(s.billing_month||1)==i+1?'selected':''}>${x}</option>`).join('')}</select></div>
+ <label>Termín vyúčtování (začátek ročního období)</label><div style="display:grid;grid-template-columns:5.5rem 1fr;gap:12px"><select data-c="billing_day" data-t="i" aria-label="Den vyúčtování">${Array.from({length:new Date(2024,s.billing_month||1,0).getDate()},(_,i)=>`<option value="${i+1}" ${(s.billing_day||1)==i+1?'selected':''}>${i+1}.</option>`).join('')}</select><select data-c="billing_month" data-t="i" id="bmo" aria-label="Měsíc vyúčtování">${MES.map((x,i)=>`<option value="${i+1}" ${(s.billing_month||1)==i+1?'selected':''}>${x}</option>`).join('')}</select></div>
  <h3>Smlouva a dodavatel</h3>${txt('supplier','Dodavatel')}${txt('tariff_name','Název tarifu')}
  <label>Typ smlouvy</label><select data-c="contract_type" id="ct">${[['indefinite','Doba neurčitá'],['fixed','Fixace'],['spot','Spot']].map(x=>`<option value="${x[0]}" ${(s.contract_type||'indefinite')==x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>
  ${s.contract_type=='fixed'?`<label>Konec fixace</label><input data-c="fixation_end" type="date" value="${s.fixation_end||''}">`:''}
@@ -106,6 +106,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  const keep=()=>{S[E]={...S[E],...grab()}};
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
  $('#ct').onchange=()=>{keep();settings(adm)};
+ $('#bmo').onchange=()=>{keep();const n=new Date(2024,S[E].billing_month,0).getDate();if(S[E].billing_day>n)S[E].billing_day=n;settings(adm)};
  if($('#out2'))$('#out2').onclick=()=>sb.auth.signOut();
  $('#adb').onclick=()=>{$('#adf').classList.remove('hide');$('#adb').classList.add('hide');$('#ada').focus()};
  $('#ads').onclick=async()=>{const mo=$('#adm').value,a=pn($('#ada').value);if(!mo||isNaN(a)){msg='Vyplňte měsíc a částku zálohy.';ok='';keep();settings(adm);return}keep();
