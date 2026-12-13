@@ -103,7 +103,7 @@ function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u
  $('#out').classList.remove('hide');$('#sw').classList.remove('hide');$('#nav').classList.remove('hide');
  {const w=U.find(x=>x.id==V)||P||{},n=w.full_name||w.email||'';$('#ttl').textContent='Moje energie'+(n?' ('+n+')':'')}
  const vu=$('#vu');if(adm&&U.length>1){const o=V!=me.id;vu.classList.remove('hide');vu.classList.toggle('other',o);vu.innerHTML=`<div class="mut">${o?'Prohlížíte data jiného uživatele':'Zobrazená data'}</div><select id="vus">${U.map(x=>`<option value="${x.id}" ${x.id==V?'selected':''}>${esc(x.full_name||x.email)}${x.id==me.id?' (já)':''}</option>`).join('')}</select>`;$('#vus').onchange=e=>{V=e.target.value;msg=ok='';load()}}else vu.classList.add('hide');
- $('#nav').innerHTML=[['home','Přehled'],['new','Nový odečet'],['hist','Historie'],['set','Nastavení'],...(adm?[['adm','Správa']]:[])].map(x=>`<button data-t="${x[0]}" class="${T==x[0]?'on':''}">${x[1]}</button>`).join('');
+ $('#nav').innerHTML=[['home','Přehled'],['new','Nový odečet'],['hist','Historie odečtů'],['set','Nastavení'],...(adm?[['adm','Správa']]:[])].map(x=>`<button data-t="${x[0]}" class="${T==x[0]?'on':''}">${x[1]}</button>`).join('');
  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;msg=ok='';if(T=='adm'){AU=null;EU=null}render()});
  document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.e==E));
  if(T=='adm'){$('#sw').classList.add('hide');vu.classList.add('hide')}
@@ -126,7 +126,7 @@ function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u
    $('#wy').onclick=go;$('#wn').onclick=()=>{$('#wr').innerHTML='';$('#ok').classList.remove('hide');$('#v').focus()}}}
  if(T=='hist'){const L=rs().reverse(),ps=pStart(),cur=L.filter(r=>r.reading_date>=ps),old=L.filter(r=>r.reading_date<ps);
   const li=(r,o)=>`<div class="row hr${o?' old':''}"><span><b>${dcz(r.reading_date)}</b><br>${c.two?'VT ':''}${f(r.value)} ${u}${c.two?' · NT '+f(r.value_low)+' kWh':''}</span><button class="del" data-i="${r.id}">Smazat</button></div>`;
-  m.innerHTML='<h2>Historie</h2>'+(L.length?`<div class="card curp"><div class="sect">Aktuální fakturační období · od ${dcz(ps)}</div>${cur.length?cur.map(r=>li(r,0)).join(''):'<p class="mut">V tomto období zatím žádný odečet.</p>'}</div>`+(old.length?`<div class="card"><div class="sect">Starší odečty</div>${old.map(r=>li(r,1)).join('')}</div>`:''):'<div class="card">Zatím žádné odečty.</div>');
+  m.innerHTML='<h2>Historie odečtů</h2>'+(L.length?`<div class="card curp"><div class="sect">Aktuální fakturační období · od ${dcz(ps)}</div>${cur.length?cur.map(r=>li(r,0)).join(''):'<p class="mut">V tomto období zatím žádný odečet.</p>'}</div>`+(old.length?`<div class="card"><div class="sect">Starší odečty</div>${old.map(r=>li(r,1)).join('')}</div>`:''):'<div class="card">Zatím žádné odečty.</div>');
   m.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{if(b.dataset.s){await sb.from('readings').delete().eq('id',b.dataset.i);load()}else{b.dataset.s=1;b.textContent='Opravdu?'}})}
  if(T=='set')settings(adm)
  if(T=='adm'&&adm)admin()}
