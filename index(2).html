@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><title>Moje energie</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b66">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:oklch(0.975 0.008 95);--card:#fff;--tx:oklch(0.22 0.03 200);--mut:oklch(0.44 0.025 200);--pri:oklch(0.42 0.085 190);--ok:oklch(0.47 0.13 150);--okb:oklch(0.95 0.05 150);--bad:oklch(0.5 0.2 27);--badb:oklch(0.95 0.035 27);--bd:oklch(0.89 0.012 95);--inp:oklch(0.82 0.015 95);--gas:oklch(0.55 0.14 250);--gasb:oklch(0.945 0.03 250);--el:oklch(0.72 0.16 70);--elb:oklch(0.955 0.05 90);--sh:0 1px 2px oklch(0.3 0.03 200/6%),0 8px 24px -12px oklch(0.3 0.03 200/18%)}
+@media(prefers-color-scheme:dark){:root{--bg:oklch(0.129 0.042 264.7);--card:oklch(0.208 0.042 265.8);--tx:oklch(0.984 0.003 248);--mut:oklch(0.704 0.04 257);--pri:oklch(0.5 0.09 190);--ok:oklch(0.78 0.14 150);--okb:oklch(0.28 0.06 150);--bad:oklch(0.74 0.17 25);--badb:oklch(0.28 0.07 25);--bd:oklch(1 0 0/12%);--inp:oklch(1 0 0/20%);--gasb:oklch(0.28 0.05 250);--elb:oklch(0.3 0.05 80);--sh:none}}
+body{margin:0;background:var(--bg);color:var(--tx);font:18px/1.4 Manrope,system-ui,sans-serif;padding-bottom:90px;-webkit-font-smoothing:antialiased}
+header{background:var(--pri);color:#fff;padding:12px 16px;font-size:18px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:15px;font-weight:700}
+.sw{display:flex;gap:12px;padding:12px 16px 0;max-width:640px;margin:0 auto}.sw button{flex:1;height:64px;font:inherit;font-size:19px;border:2px solid var(--bd);background:var(--card);color:var(--mut);border-radius:16px;font-weight:800}.sw button.on{color:var(--tx)}.sw button[data-e=gas].on{border-color:var(--gas);background:var(--gasb)}.sw button[data-e=electricity].on{border-color:var(--el);background:var(--elb)}
+main{padding:12px 16px;max-width:640px;margin:0 auto}h2{font-size:24px;margin:8px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:var(--sh)}
+.big{font-size:34px;font-weight:800}.mut{color:var(--mut);font-size:16px}
+.res.ok{background:var(--okb);border:3px solid var(--ok)}.res.bad{background:var(--badb);border:3px solid var(--bad)}
+label{display:block;font-weight:700;margin:12px 0 4px}input,select{width:100%;box-sizing:border-box;font:inherit;font-size:22px;padding:12px;border:2px solid var(--inp);border-radius:16px;background:var(--card);color:var(--tx)}input::placeholder{color:#b5c0bd}
+.btn{width:100%;font:inherit;font-size:22px;font-weight:800;padding:16px;margin-top:16px;border:0;border-radius:16px;background:var(--pri);color:#fff}.btn.sec{background:transparent;color:var(--pri);border:2px solid var(--pri)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.del{background:var(--badb);color:var(--bad);border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700}
+.err{color:var(--bad);font-weight:700;margin-top:8px}.ok2{color:var(--ok);font-weight:700;margin-top:8px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;overflow-x:auto}.bars div{flex:0 0 40px;text-align:center;font-size:12px;color:var(--mut)}.bars i{display:block;background:var(--pri);border-radius:4px 4px 0 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}nav button{flex:1;padding:14px 2px;font:inherit;font-size:14px;font-weight:800;border:0;background:none;color:var(--mut)}nav button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
+.hide{display:none!important}
+</style></head><body>
+<header><span>Moje energie</span><button id="out" class="hide">Odhlásit</button></header>
+<div class="sw hide" id="sw"><button data-e="gas">🔥 Plyn</button><button data-e="electricity">⚡ Elektřina</button></div>
+<main id="m"></main>
+<nav id="nav" class="hide"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient('https://acadpgupirgepvtbnklf.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjYWRwZ3VwaXJnZXB2dGJua2xmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwODc5MjksImV4cCI6MjExMjY2MzkyOX0.M6k0aK0zJC8uCr8qN-fE3nK3uUBGfIJAvDYo5CvlYeg');
+const $=s=>document.querySelector(s),f=n=>(+n||0).toLocaleString('cs-CZ',{maximumFractionDigits:2}),kc=n=>f(Math.round(n))+' Kč',pn=v=>parseFloat(String(v).replace(',','.'));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAP={coef:'conversion',price:'price_per_kwh',priceLow:'price_low_per_kwh',dist:'distribution_price_per_kwh',distLow:'distribution_price_low_per_kwh',fee:'monthly_fee',distFee:'distribution_monthly_fee',adv:'monthly_advance',bm:'billing_month',bd:'billing_day',two:'two_tariffs',sup:'supplier',tar:'tariff_name'};
+let E='gas',T='home',me=null,P=null,S={gas:{},electricity:{}},R=[],U=[],F=[],msg='',ok='';
+function setOf(){const o={};const s=S[E]||{};for(const k in MAP)o[k]=s[MAP[k]]??(k=='coef'?1:k=='bm'||k=='bd'?1:k=='two'?false:'');return o}
+async function load(){const [p,s,r]=await Promise.all([sb.from('profiles').select('*').eq('id',me.id).single(),sb.from('energy_settings').select('*').eq('user_id',me.id),sb.from('readings').select('*').order('reading_date')]);
+ P=p.data;S={gas:{},electricity:{}};(s.data||[]).forEach(x=>S[x.energy]=x);R=r.data||[];
+ if(P&&P.role=='admin'){const [u,l]=await Promise.all([sb.from('profiles').select('*').order('created_at'),sb.from('login_failures').select('*').order('created_at',{ascending:false}).limit(20)]);U=u.data||[];F=l.data||[]}render()}
+function rs(){return R.filter(x=>x.energy==E&&x.user_id==me.id).sort((a,b)=>a.reading_date<b.reading_date?-1:1)}
+const kw=(r,c)=>({a:r.value*c,b:(r.value_low||0)*c});
+function calc(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;const last=L[L.length-1],t=new Date(last.reading_date),y=t.getFullYear();
+ let st=new Date(y,c.bm-1,c.bd);if(st>t)st=new Date(y-1,c.bm-1,c.bd);const ss=st.toISOString().slice(0,10);
+ const base=[...L].reverse().find(r=>r.reading_date<=ss)||L[0];if(base==last)return null;const a=kw(base,k),b=kw(last,k),vt=b.a-a.a,nt=b.b-a.b,mo=(t-new Date(base.reading_date))/864e5/30.44;
+ const cost=vt*(+c.price+ +c.dist)+(c.two?nt*(+c.priceLow+ +c.distLow):0)+mo*(+c.fee+ +c.distFee),paid=mo*c.adv;return{vt,nt,cost,paid,diff:paid-cost,from:base.reading_date,to:last.reading_date}}
+function chart(){const L=rs(),k=+setOf().coef||1,o=[];for(let i=1;i<L.length;i++){const a=kw(L[i-1],k),b=kw(L[i],k);o.push({l:L[i].reading_date.slice(5,7)+'/'+L[i].reading_date.slice(2,4),v:(b.a-a.a)+(b.b-a.b)})}
+ const mx=Math.max(1,...o.map(x=>x.v));return o.length?'<div class="bars">'+o.map(x=>`<div><i style="height:${Math.max(2,x.v/mx*110)}px"></i>${f(x.v)}<br>${x.l}</div>`).join('')+'</div>':'<p class="mut">Zatím málo odečtů pro graf.</p>'}
+function login(){$('#m').innerHTML=`<h2>Přihlášení</h2><div class="card"><label>E-mail</label><input id="em" type="email" autocomplete="username"><label>Heslo</label><input id="pw" type="password" autocomplete="current-password"><div class="err">${esc(msg)}</div><div class="ok2">${esc(ok)}</div><button class="btn" id="go">Přihlásit se</button><button class="btn sec" id="fg">Zapomenuté heslo</button></div>`;
+ $('#go').onclick=async()=>{const e=$('#em').value.trim(),{error}=await sb.auth.signInWithPassword({email:e,password:$('#pw').value});if(error){msg='Špatný e-mail nebo heslo.';ok='';await sb.from('login_failures').insert({email:e});login()}};
+ $('#fg').onclick=async()=>{const e=$('#em').value.trim();if(!e){msg='Zadejte e-mail.';login();return}await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});msg='';ok='Odkaz pro nové heslo jsme poslali na e-mail.';login()}}
+function newpw(){$('#m').innerHTML=`<h2>Nové heslo</h2><div class="card"><label>Nové heslo (min. 8 znaků)</label><input id="p1" type="password" autocomplete="new-password"><div class="err">${esc(msg)}</div><button class="btn" id="sp">Uložit heslo</button></div>`;
+ $('#sp').onclick=async()=>{const p=$('#p1').value;if(p.length<8){msg='Heslo je příliš krátké.';newpw();return}const{error}=await sb.auth.updateUser({password:p});if(error){msg=error.message;newpw()}else{msg='';location.hash='';start()}}}
+function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u=E=='gas'?'m³':'kWh',m=$('#m');
+ $('#out').classList.remove('hide');$('#sw').classList.remove('hide');$('#nav').classList.remove('hide');
+ $('#nav').innerHTML=[['home','Přehled'],['new','Nový odečet'],['hist','Historie'],['set','Nastavení'],...(adm?[['adm','Správa']]:[])].map(x=>`<button data-t="${x[0]}" class="${T==x[0]?'on':''}">${x[1]}</button>`).join('');
+ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{T=b.dataset.t;msg=ok='';render()});
+ document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.e==E));
+ if(T=='home'){const r=calc();m.innerHTML='<h2>Přehled – '+(E=='gas'?'plyn':'elektřina')+'</h2>'+(r?`<div class="card res ${r.diff>=0?'ok':'bad'}"><div class="mut">${r.diff>=0?'Přeplatek':'Nedoplatek'}</div><div class="big">${kc(Math.abs(r.diff))}</div><div class="mut">od ${r.from} do ${r.to}</div></div><div class="card"><div class="row"><span>Spotřeba</span><b>${f(r.vt+r.nt)} kWh</b></div><div class="row"><span>Náklady</span><b>${kc(r.cost)}</b></div><div class="row"><span>Zaplacené zálohy</span><b>${kc(r.paid)}</b></div></div><div class="card"><b>Spotřeba mezi odečty (kWh)</b>${chart()}</div>`:'<div class="card">Pro výpočet zadejte alespoň dva odečty a ceny v Nastavení.</div>')}
+ if(T=='new'){const l=rs().pop();m.innerHTML=`<h2>Nový odečet</h2><div class="card"><label>Datum</label><input id="d" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Stav měřidla (${u})${c.two?' – vysoký tarif':''}</label><input id="v" inputmode="decimal" placeholder="${l?f(l.value):'např. 1234,5'}">${c.two?'<label>Nízký tarif (kWh)</label><input id="vl" inputmode="decimal" placeholder="např. 987,3">':''}<div class="err">${esc(msg)}</div><button class="btn" id="ok">Zapsat odečet</button></div>`;
+  $('#ok').onclick=async()=>{const d=$('#d').value,v=pn($('#v').value),vl=c.two?pn($('#vl').value):null,L=rs(),p=[...L].reverse().find(r=>r.reading_date<d);
+   if(!d||isNaN(v)||(c.two&&isNaN(vl)))msg='Vyplňte všechna pole.';else if(L.some(r=>r.reading_date==d))msg='Na toto datum už odečet existuje.';else if(p&&(v<p.value||(c.two&&vl<(p.value_low||0))))msg='Stav nesmí být nižší než předchozí ('+f(p.value)+').';
+   else{const{error}=await sb.from('readings').insert({user_id:me.id,energy:E,reading_date:d,value:v,value_low:vl});if(error)msg=error.message;else{msg='';T='hist';await load();return}}render()}}
+ if(T=='hist'){const L=rs().reverse();m.innerHTML='<h2>Historie</h2><div class="card">'+(L.length?L.map(r=>`<div class="row"><span><b>${r.reading_date}</b><br>${f(r.value)} ${u}${c.two?' / NT '+f(r.value_low)+' kWh':''}</span><button class="del" data-i="${r.id}">Smazat</button></div>`).join(''):'Zatím žádné odečty.')+'</div>';
+  m.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{if(b.dataset.s){await sb.from('readings').delete().eq('id',b.dataset.i);load()}else{b.dataset.s=1;b.textContent='Opravdu?'}})}
+ if(T=='set'){const F2=[['coef','Přepočet m³ na kWh'],['price','Cena za kWh (Kč)'],['dist','Distribuce za kWh (Kč)'],['fee','Měsíční plat (Kč)'],['distFee','Měsíční distribuce (Kč)'],['adv','Měsíční záloha (Kč)'],['bd','Začátek období – den'],['bm','Začátek období – měsíc'],['sup','Dodavatel'],['tar','Název tarifu']];
+  m.innerHTML='<h2>Nastavení</h2><div class="card">'+F2.filter(x=>x[0]!='coef'||E=='gas').map(x=>`<label>${x[1]}</label><input data-k="${x[0]}" ${x[0]=='sup'||x[0]=='tar'?'':'inputmode="decimal"'} value="${esc(c[x[0]])}">`).join('')+(E=='electricity'?`<label>Dva tarify (VT/NT)</label><select data-k="two"><option value="0">Ne</option><option value="1" ${c.two?'selected':''}>Ano</option></select>`:'')+(c.two?`<label>Cena NT za kWh (Kč)</label><input data-k="priceLow" inputmode="decimal" value="${c.priceLow}"><label>Distribuce NT za kWh (Kč)</label><input data-k="distLow" inputmode="decimal" value="${c.distLow}">`:'')+`<div class="err">${esc(msg)}</div><div class="ok2">${esc(ok)}</div><button class="btn" id="sv">Uložit</button></div>`;
+  m.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{S[E]={...S[E],two_tariffs:s.value=='1'};render()});
+  $('#sv').onclick=async()=>{const o={};m.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;o[MAP[k]]=k=='two'?i.value=='1':(k=='sup'||k=='tar')?i.value:(pn(i.value)||0)});
+   let{data,error}=await sb.from('energy_settings').update(o).eq('user_id',me.id).eq('energy',E).select();
+   if(!error&&!(data&&data.length))({error}=await sb.from('energy_settings').insert({...o,user_id:me.id,energy:E}));
+   if(error){msg='Nepodařilo se uložit: '+error.message;ok=''}else{msg='';ok='Uloženo.';await load();ok='Uloženo.'}render()}}
+ if(T=='adm'&&adm){m.innerHTML=`<h2>Správa</h2><div class="card"><b>Uživatelé</b>${U.map(x=>`<div class="row"><span>${esc(x.full_name||'–')}<br><span class="mut">${esc(x.email)}</span></span><b>${esc(x.role)}</b></div>`).join('')}<p class="mut">Nové účty a resetování hesel zatím zakládejte v Supabase → Authentication.</p></div><div class="card"><b>Neúspěšná přihlášení</b>${F.length?F.map(x=>`<div class="row"><span>${esc(x.email)}</span><span class="mut">${new Date(x.created_at).toLocaleString('cs-CZ')}</span></div>`).join(''):'<p class="mut">Žádná.</p>'}</div><button class="btn sec" id="bk">Stáhnout zálohu (JSON)</button>`;
+  $('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({exported:new Date().toISOString(),profiles:U,settings:S,readings:R},null,1)],{type:'application/json'}));a.download='moje-energie-zaloha.json';a.click()}}}
+document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{E=b.dataset.e;msg=ok='';render()});
+$('#out').onclick=()=>sb.auth.signOut();
+async function start(){const{data}=await sb.auth.getSession();me=data.session?data.session.user:null;if(me)load();else{['out','sw','nav'].forEach(i=>$('#'+i).classList.add('hide'));login()}}
+sb.auth.onAuthStateChange((ev,s)=>{if(ev=='PASSWORD_RECOVERY'){me=s.user;newpw()}else if(ev=='SIGNED_OUT'){me=null;start()}else if(ev=='SIGNED_IN'&&!me){me=s.user;load()}});
+start();
+</script></body></html>
