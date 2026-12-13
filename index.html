@@ -50,7 +50,7 @@ input,select{height:60px;line-height:1.4}input[type=date],input[type=month]{-web
 .cys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.cyb{font:inherit;font-size:14px;font-weight:800;padding:8px 4px;border-radius:12px;border:2px solid var(--bd);background:var(--bg);color:var(--mut);line-height:1.2}.cyb small{display:block;font-size:12px;font-weight:600}.cyb.on{border-color:var(--pri);background:var(--pri);color:#fff}
 .cmp4{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.c4{min-width:0;border-radius:12px;padding:8px 6px;background:var(--bg);border:2px solid var(--bd);text-align:center}.c4 span{display:block;font-size:12px;font-weight:800;color:var(--mut)}.c4 b{display:block;font-size:17px;white-space:nowrap}.c4 b em{font-style:normal;font-size:12px;font-weight:700}.c4 small{display:block;font-size:12px;color:var(--mut);white-space:nowrap}.c4 small.dr{font-size:11px;margin-top:2px;white-space:normal}.c4 small.up{color:var(--bad)}.c4 small.dn{color:var(--ok)}.c4.now{border-color:var(--pri);background:color-mix(in oklch,var(--pri) 14%,var(--card))}.c4.now span{color:var(--pri)}
 .b4 .st{width:26%!important}.b4 .pr{gap:1px}.ct4{grid-template-columns:3rem repeat(3,1fr)!important}.ct4 small.up{color:var(--bad)}.ct4 small.dn{color:var(--ok)}
-.tl{position:relative;display:flex;align-items:flex-end;gap:1px;height:150px;padding-top:10px}.tl>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.tl i{display:block;width:100%;border-radius:2px 2px 0 0}.tl span{font-size:10px;color:var(--mut);height:14px;line-height:14px;white-space:nowrap;overflow:visible;align-self:flex-start}
+.tl{position:relative;display:flex;align-items:flex-end;gap:1px;height:150px;padding-top:10px}.tl>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.tl i{display:block;width:100%;border-radius:2px 2px 0 0}.tl span{font-size:10px;color:var(--mut);height:14px;line-height:14px;white-space:nowrap;letter-spacing:-.4px}
 .ct3{grid-template-columns:1.6fr 1fr 5rem!important}.psep{font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 4px;padding-left:8px;border-left:4px solid}
 .hide{display:none!important}
 </style></head><body>
@@ -97,7 +97,7 @@ function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null
 const fk=v=>f(Math.round(v));
 const sd=d=>(+d.slice(8,10))+'.'+(+d.slice(5,7))+'.'+d.slice(2,4);
 function cmpAll(D){const UN=E=='gas'?'m³':'kWh',K=E=='gas'?(+setOf().coef||1):1,uv=u=>u.kwh/K;
- const COL=['var(--pri)','oklch(0.55 0.015 95)','oklch(0.75 0.01 95)'],start=D.sh(D.ps,2),stop=D.last,segs=[];
+ const COL=['var(--pri)','oklch(0.6 0.015 95)','oklch(0.75 0.01 95)'],start=D.sh(D.ps,1),stop=D.last,segs=[];
  let y=+start.slice(0,4),m=+start.slice(5,7);
  for(let g=0;g<60;g++){const ms=y+'-'+p2(m)+'-01',ny=m==12?y+1:y,nm=m==12?1:m+1,me=ny+'-'+p2(nm)+'-01';if(ms>=stop)break;
   const cut=[ms<start?start:ms];[2,1,0].forEach(n=>{const b=D.sh(D.ps,n);if(b>cut[0]&&b<me)cut.push(b)});cut.push(me>stop?stop:me);
@@ -106,8 +106,8 @@ function cmpAll(D){const UN=E=='gas'?'m³':'kWh',K=E=='gas'?(+setOf().coef||1):1
  const S2=segs.filter(x=>x.u);if(!S2.length)return '<p class="mut">Zatím není co porovnat: potřebujete odečty v posledních třech zúčtovacích obdobích.</p>';
  const pname=n=>{const a=D.sh(D.ps,n);return (+a.slice(0,4))+'/'+String(+a.slice(0,4)+1).slice(2)};
  const mx=Math.max(1,...S2.map(x=>uv(x.u))),H=130,first=segs.findIndex(x=>x.u),vis=segs.slice(first);
- const lg=`<div class="lg">${[2,1,0].map(n=>`<span><i style="background:${COL[n]}"></i>${pname(n)}${n==0?' (teď)':''}</span>`).join('')}</div>`;
- const chart=`<div class="cchart"><div class="grid"><i></i><i></i><i></i></div><div class="tl">${vis.map((x,i)=>`<div title="${MS[x.m-1]} ${x.y}${x.part?' ('+(+x.a.slice(8,10))+'.–)':''}: ${x.u?fk(uv(x.u))+' '+UN:'bez dat'}"><i style="height:${x.u?Math.max(2,uv(x.u)/mx*H):0}px;background:${COL[x.per]}"></i><span>${i==0||vis[i-1].per!=x.per?MS[x.m-1]+' '+String(x.y).slice(2):''}</span></div>`).join('')}</div></div>`;
+ const lg=`<div class="lg">${[1,0].map(n=>`<span><i style="background:${COL[n]}"></i>${pname(n)}${n==0?' (teď)':''}</span>`).join('')}</div>`;
+ const chart=`<div class="cchart"><div class="grid"><i></i><i></i><i></i></div><div class="tl">${vis.map((x,i)=>`<div title="${MS[x.m-1]} ${x.y}${x.part?' ('+(+x.a.slice(8,10))+'.–)':''}: ${x.u?fk(uv(x.u))+' '+UN:'bez dat'}"><i style="height:${x.u?Math.max(2,uv(x.u)/mx*H):0}px;background:${COL[x.per]}"></i><span>${x.m}</span></div>`).join('')}</div></div>`;
  const pcq=(a,b)=>a&&b&&b.kwh>0?Math.round((a.kwh-b.kwh)/b.kwh*100):null;
  const rowsT=D.rows.filter(x=>x.v.some(Boolean)&&x.a<D.last).slice().reverse();
  const dd=x=>x.part?(x.a.slice(8,10)!='01'?'od '+(+x.a.slice(8,10))+'.':'do '+(+new Date(Date.parse(x.b)-864e5).toISOString().slice(8,10))+'.'):'';
