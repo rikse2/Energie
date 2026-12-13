@@ -48,7 +48,7 @@ input,select{height:60px;line-height:1.4}input[type=date],input[type=month]{-web
 .ctab .ct:nth-child(odd):not(.ch){background:color-mix(in oklch,var(--bg) 60%,transparent)}.ctab .ct{padding:8px 6px;border-radius:8px;border-bottom:0;grid-template-columns:3rem 1fr 1fr 4.4rem}.ctab .ch{border-bottom:2px solid var(--bd);border-radius:0}
 .mchips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.mchip{font:inherit;font-size:14px;font-weight:800;padding:8px 0;border-radius:10px;border:2px solid var(--pri);background:color-mix(in oklch,var(--pri) 14%,var(--card));color:var(--pri);cursor:pointer}.mchip::before{content:'✓ ';font-size:12px}.mchip.off{border-color:var(--bd);background:var(--bg);color:var(--mut);text-decoration:line-through}.mchip.off::before{content:''}
 .cys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.cyb{font:inherit;font-size:14px;font-weight:800;padding:8px 4px;border-radius:12px;border:2px solid var(--bd);background:var(--bg);color:var(--mut);line-height:1.2}.cyb small{display:block;font-size:12px;font-weight:600}.cyb.on{border-color:var(--pri);background:var(--pri);color:#fff}
-.cmp4{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.c4{border-radius:12px;padding:8px 6px;background:var(--bg);border:2px solid var(--bd);text-align:center}.c4 span{display:block;font-size:12px;font-weight:800;color:var(--mut)}.c4 b{display:block;font-size:17px;white-space:nowrap}.c4 small{font-size:12px;color:var(--mut);white-space:nowrap}.c4.now{border-color:var(--pri);background:color-mix(in oklch,var(--pri) 14%,var(--card))}.c4.now span{color:var(--pri)}
+.cmp4{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.c4{min-width:0;border-radius:12px;padding:8px 6px;background:var(--bg);border:2px solid var(--bd);text-align:center}.c4 span{display:block;font-size:12px;font-weight:800;color:var(--mut)}.c4 b{display:block;font-size:17px;white-space:nowrap}.c4 b em{font-style:normal;font-size:12px;font-weight:700}.c4 small{display:block;font-size:12px;color:var(--mut);white-space:nowrap}.c4 small.dr{font-size:11px;margin-top:2px;white-space:normal}.c4 small.up{color:var(--bad)}.c4 small.dn{color:var(--ok)}.c4.now{border-color:var(--pri);background:color-mix(in oklch,var(--pri) 14%,var(--card))}.c4.now span{color:var(--pri)}
 .b4 .st{width:26%!important}.b4 .pr{gap:1px}.ct4{grid-template-columns:3rem repeat(3,1fr)!important}.ct4 small.up{color:var(--bad)}.ct4 small.dn{color:var(--ok)}
 .hide{display:none!important}
 </style></head><body>
@@ -83,24 +83,27 @@ function paidAdv(from,to,def,skip){const ch=A.filter(x=>x.energy==E).map(x=>({d:
 const MS=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
 function ip(L,d,key){const t=+new Date(d);let p=null,n=null;for(const r of L){const x=+new Date(r.reading_date);if(x<=t)p=r;if(x>=t&&!n)n=r}
  if(!p||!n)return null;const pt=+new Date(p.reading_date),nt=+new Date(n.reading_date),pv=+(p[key]||0),nv2=+(n[key]||0);return pt==nt?pv:pv+(nv2-pv)*(t-pt)/(nt-pt)}
-function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;const ld=new Date(L[L.length-1].reading_date);
- const md=(y,m)=>new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);
- const use=(y,m)=>{const a=md(y,m),b=md(y,m+1),va=ip(L,a,'value'),vb=ip(L,b,'value');if(va==null||vb==null)return null;if(!L.some(r=>r.reading_date>=a&&r.reading_date<b))return null;
-  const na=c.two?ip(L,a,'value_low'):0,nb=c.two?ip(L,b,'value_low'):0,vt=(vb-va)*k,nt=c.two?(nb-na)*k:0;
-  return{kwh:vt+nt,vt,nt,kc:vt*(+c.price+ +c.dist)+nt*(+c.priceLow+ +c.distLow)+(+c.fee+ +c.distFee)}};
- const end=new Date(Date.UTC(ld.getFullYear(),ld.getMonth(),1));const out=[];
- for(let i=12;i>=1;i--){const d=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()-i,1)),Y=d.getUTCFullYear(),M=d.getUTCMonth();out.push({l:MS[M],y:Y,cur:use(Y,M),prev:use(Y-(CY||1),M),all:[1,2].map(n=>use(Y-n,M))})}
- return out}
+function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;
+ const to=L[L.length-1].reading_date,ps=pStartAt(to);if(ps>=to)return null;const D=Date.parse,sh=(d,n)=>(+d.slice(0,4)-n)+d.slice(4);
+ const seg=(a,b)=>{const va=ip(L,a,'value'),vb=ip(L,b,'value');if(va==null||vb==null)return null;if(!L.some(r=>r.reading_date>=a&&r.reading_date<=b))return null;
+  const na=c.two?ip(L,a,'value_low'):0,nb=c.two?ip(L,b,'value_low'):0,vt=(vb-va)*k,nt=c.two?(nb-na)*k:0,mo=(D(b)-D(a))/864e5/30.44;
+  return{kwh:vt+nt,vt,nt,kc:vt*(+c.price+ +c.dist)+nt*(+c.priceLow+ +c.distLow)+mo*(+c.fee+ +c.distFee)}};
+ const rows=[];let y=+ps.slice(0,4),m=+ps.slice(5,7);
+ for(let g=0;g<40;g++){const ms=y+'-'+p2(m)+'-01',ny=m==12?y+1:y,nm=m==12?1:m+1,me=ny+'-'+p2(nm)+'-01';if(ms>=to)break;
+  const a=ms<ps?ps:ms,b=me>to?to:me;if(b>a)rows.push({l:MS[m-1],y,a,b,part:a!=ms||b!=me,v:[0,1,2].map(n=>seg(sh(a,n),sh(b,n)))});y=ny;m=nm}
+ return{ps,to,sh,rows,tot:[0,1,2].map(n=>seg(sh(ps,n),sh(to,n)))}}
 const fk=v=>f(Math.round(v));
-function cmpAll(D){const Y0=new Date().getFullYear(),YS=[0,1,2],COL=['var(--pri)','oklch(0.55 0.015 95)','oklch(0.75 0.01 95)'];
- const rows=D.filter(x=>x.cur&&x.all.some(Boolean));if(!rows.length)return '<p class="mut">Zatím není co porovnat: potřebujete odečty ve stejných měsících letos i v některém z minulých let.</p>';
- const val=(x,i)=>i==0?x.cur:x.all[i-1],mx=Math.max(1,...rows.flatMap(x=>YS.map(i=>val(x,i)?val(x,i).kwh:0))),H=130;
- const full=rows.filter(x=>x.all.every(Boolean)),tot=YS.map(i=>full.reduce((a,x)=>a+val(x,i).kwh,0)),tk=YS.map(i=>full.reduce((a,x)=>a+val(x,i).kc,0));
- const sum=full.length?`<div class="cmp4">${YS.map(i=>`<div class="c4${i==0?' now':''}"><span>${i==0?'Letos':Y0-i}</span><b>${fk(tot[i])}</b><small>${kc(tk[i])}</small></div>`).join('')}</div><p class="mut" style="margin:4px 0 0;font-size:13px">Součet za ${full.length} ${full.length==1?'měsíc':full.length<5?'měsíce':'měsíců'}, které mají odečty ve všech třech letech (kWh).</p>`:'<p class="mut" style="font-size:14px">Žádný měsíc nemá odečty ve všech třech letech, souhrn proto chybí.</p>';
- const lg=`<div class="lg">${[2,1,0].map(i=>`<span><i style="background:${COL[i]}"></i>${i==0?'letos':Y0-i}</span>`).join('')}</div>`;
- const chart=`<div class="cchart"><div class="grid"><i></i><i></i><i></i></div><div class="bars2 b4">${rows.map(x=>`<div><div class="pr">${[2,1,0].map(i=>{const u=val(x,i);return `<span class="st" title="${u?fk(u.kwh)+' kWh':'bez dat'}"><i style="height:${u?Math.max(2,u.kwh/mx*H):0}px;background:${COL[i]}"></i></span>`}).join('')}</div>${x.l}<br>${String(x.y).slice(2)}</div>`).join('')}</div></div>`;
- const table=`<div class="ctab"><div class="ct ct4 ch"><span>Měsíc</span><span>Letos</span>${[1,2].map(i=>`<span>${Y0-i}</span>`).join('')}</div>${rows.slice().reverse().map(x=>`<div class="ct ct4"><span><b>${x.l}</b><small>${x.y}</small></span><span><b>${fk(x.cur.kwh)}</b></span>${x.all.map(u=>`<span class="pv">${u?`<b>${fk(u.kwh)}</b><small class="${u.kwh<x.cur.kwh?'up':'dn'}">${u.kwh>0?(x.cur.kwh>=u.kwh?'+':'')+Math.round((x.cur.kwh-u.kwh)/u.kwh*100)+' %':''}</small>`:'<span class="mut">–</span>'}</span>`).join('')}</div>`).join('')}</div>`;
- return sum+lg+chart+'<div class="sect" style="margin-top:16px">Po měsících · kWh, pod tím letos proti danému roku</div>'+table+'<p class="mut" style="margin:10px 0 0;font-size:13px">Měsíční spotřeba je dopočítaná z odečtů. Porovnávají se jen stejné měsíce s odečtem.</p>'}
+const sd=d=>(+d.slice(8,10))+'.'+(+d.slice(5,7))+'.'+d.slice(2,4);
+function cmpAll(D){const YS=[0,1,2],COL=['var(--pri)','oklch(0.55 0.015 95)','oklch(0.75 0.01 95)'],NM=['Toto období','Před rokem','Před 2 lety'];
+ const rows=D.rows.filter(x=>x.v[0]&&(x.v[1]||x.v[2]));
+ const pc=(a,b)=>b&&b.kwh>0?Math.round((a.kwh-b.kwh)/b.kwh*100):null;
+ const sum=`<p class="mut" style="margin:6px 0 0;font-size:14px">Zúčtovací období od ${dcz(D.ps)} do posledního odečtu ${dcz(D.to)} a stejné úseky v minulých letech.</p><div class="cmp4">${YS.map(i=>{const u=D.tot[i];return `<div class="c4${i==0?' now':''}"><span>${NM[i]}</span>${u?`<b>${fk(u.kwh)}<em> kWh</em></b><small>${kc(u.kc)}</small>`:'<b class="mut">–</b><small>bez odečtů</small>'}<small class="dr">${sd(D.sh(D.ps,i))}–${sd(D.sh(D.to,i))}</small>${i>0&&u&&D.tot[0]?`<small class="${D.tot[0].kwh>u.kwh?'up':'dn'}" style="font-weight:800">letos ${(()=>{const q=pc(D.tot[0],u);return (q>0?'+':'')+q+' %'})()}</small>`:''}</div>`}).join('')}</div>`;
+ if(!rows.length)return sum+'<p class="mut">Po měsících zatím není co porovnat: potřebujete odečty ve stejných měsících zúčtovacího období i v minulých letech.</p>';
+ const mx=Math.max(1,...rows.flatMap(x=>x.v.map(u=>u?u.kwh:0))),H=130;
+ const lg=`<div class="lg">${[2,1,0].map(i=>`<span><i style="background:${COL[i]}"></i>${NM[i].toLowerCase()}</span>`).join('')}</div>`;
+ const chart=`<div class="cchart"><div class="grid"><i></i><i></i><i></i></div><div class="bars2 b4">${rows.map(x=>`<div><div class="pr">${[2,1,0].map(i=>{const u=x.v[i];return `<span class="st" title="${u?fk(u.kwh)+' kWh':'bez dat'}"><i style="height:${u?Math.max(2,u.kwh/mx*H):0}px;background:${COL[i]}"></i></span>`}).join('')}</div>${x.l}<br>${String(x.y).slice(2)}</div>`).join('')}</div></div>`;
+ const table=`<div class="ctab"><div class="ct ct4 ch"><span>Měsíc</span><span>Teď</span><span>−1 rok</span><span>−2 roky</span></div>${rows.slice().reverse().map(x=>`<div class="ct ct4"><span><b>${x.l}</b><small>${x.part?(x.a.slice(8,10)!='01'?'od '+(+x.a.slice(8,10))+'.':'do '+(+x.b.slice(8,10))+'.'):x.y}</small></span><span><b>${fk(x.v[0].kwh)}</b><small>${kc(x.v[0].kc)}</small></span>${[1,2].map(i=>{const u=x.v[i];if(!u)return '<span class="pv"><span class="mut">–</span></span>';const q=pc(x.v[0],u);return `<span class="pv"><b>${fk(u.kwh)}</b><small class="${q>0?'up':'dn'}">${q==null?'':(q>0?'+':'')+q+' %'}</small></span>`}).join('')}</div>`).join('')}</div>`;
+ return sum+lg+chart+'<div class="sect" style="margin-top:16px">Po měsících zúčtovacího období · kWh</div>'+table+'<p class="mut" style="margin:10px 0 0;font-size:13px">Procenta = o kolik je teď spotřeba vyšší (červeně) nebo nižší (zeleně) než ve stejném měsíci dřívějšího roku. Ceny jsou podle současného nastavení.</p>'}
 function cmpView(){const D=cmpData();if(!D)return '<p class="mut">Pro porovnání zadejte alespoň dva odečty.</p>';if(CY==0)return cmpAll(D);
  const rows=D.filter(x=>x.cur&&x.prev);if(!rows.length)return '<p class="mut">Zatím není co porovnat: potřebujete odečty ve stejných měsících letos i '+(CY==1?'loni':'před '+CY+' lety')+'.</p>';
  const mx=Math.max(1,...rows.flatMap(x=>[x.cur?x.cur.kwh:0,x.prev?x.prev.kwh:0]));
