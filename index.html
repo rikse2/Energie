@@ -35,6 +35,7 @@ h3{font-size:20px;margin:20px 0 4px}.dist{border:2px dashed var(--bd);border-rad
 .cfm{border:2px solid var(--el);background:var(--elb);border-radius:16px;padding:14px;margin-top:16px}.cfm .row{font-size:16px}.cfm .btn{margin-top:12px}
 input,select{height:60px;line-height:1.4}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;font-size:22px;font-family:inherit;text-align:left;background:var(--card)}input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit{font-size:22px}input::-webkit-date-and-time-value{text-align:left;margin:0}input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit{padding:0}
 .lgr{padding:8px 0;border-bottom:1px solid var(--bd)}.lgr:last-child{border:0}.lgr .l1{display:flex;align-items:center;gap:8px;font-size:16px}.lgr .l1 b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgr .l1 .mut{white-space:nowrap;font-size:14px}.lgr .l2{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:28px}
+.mid{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-top:12px}
 .hide{display:none!important}
 </style></head><body>
 <header><span id="ttl">Moje energie</span><button id="out" class="hide">Odhlásit</button></header>
@@ -47,7 +48,7 @@ const sb=supabase.createClient('https://acadpgupirgepvtbnklf.supabase.co','eyJhb
 const $=s=>document.querySelector(s),f=n=>(+n||0).toLocaleString('cs-CZ',{maximumFractionDigits:2}),kc=n=>f(Math.round(n))+' Kč',pn=v=>parseFloat(String(v).replace(',','.'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAP={coef:'conversion',price:'price_per_kwh',priceLow:'price_low_per_kwh',dist:'distribution_price_per_kwh',distLow:'distribution_price_low_per_kwh',fee:'monthly_fee',distFee:'distribution_monthly_fee',adv:'monthly_advance',bm:'billing_month',bd:'billing_day',two:'two_tariffs',sup:'supplier',tar:'tariff_name'};
-let E='gas',T='home',me=null,AU=null,EU=null,V=null,CMP=false,ORIG={gas:{},electricity:{}},P=null,S={gas:{},electricity:{}},R=[],A=[],U=[],F=[],msg='',ok='';
+let E='gas',T='home',me=null,AU=null,EU=null,V=null,CMP=false,MEDIT=false,ORIG={gas:{},electricity:{}},P=null,S={gas:{},electricity:{}},R=[],A=[],U=[],F=[],msg='',ok='';
 function setOf(){const o={};const s=S[E]||{};for(const k in MAP)o[k]=s[MAP[k]]??(k=='coef'?1:k=='bm'||k=='bd'?1:k=='two'?false:'');return o}
 async function load(){if(!V)V=me.id;const [p,s,r,ac]=await Promise.all([sb.from('profiles').select('*').eq('id',me.id).single(),sb.from('energy_settings').select('*').eq('user_id',V||me.id),sb.from('readings').select('*').order('reading_date'),sb.from('advance_changes').select('*').eq('user_id',V).order('from_month')]);
  P=p.data;S={gas:{},electricity:{}};(s.data||[]).forEach(x=>S[x.energy]=x);ORIG=JSON.parse(JSON.stringify(S));R=r.data||[];A=ac.data||[];
@@ -139,6 +140,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  const txt=(k,l)=>`<label>${l}</label><input data-c="${k}" maxlength="80" value="${esc(s[k])}">`;
  const adv=A.filter(x=>x.energy==E);
  m.innerHTML=`<h2>Nastavení</h2><div class="card"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">${g?'🔥':'⚡'}</span><b style="font-size:22px">${g?'Plyn':'Elektřina'}</b></div>
+ <div class="mid">${MEDIT||!s.meter_id?`<label style="margin-top:0">${g?'EIC kód odběrného místa':'EAN kód odběrného místa'}</label><input id="mid" maxlength="${g?16:18}" autocapitalize="characters" autocomplete="off" ${g?'':'inputmode="numeric"'} value="${esc(s.meter_id||'')}" placeholder="${g?'např. 27ZG500Z0…':'např. 8591824…'}"><p class="mut" style="margin:4px 0 0">Najdete ho na vyúčtování ${g?'plynu (16 znaků, začíná 27Z)':'elektřiny (18 číslic, začíná 859182)'}.</p><div class="err" id="miderr"></div><div style="display:flex;gap:10px"><button class="btn" id="mids" style="margin-top:10px">Uložit ${g?'EIC':'EAN'}</button>${s.meter_id?'<button class="btn sec" id="midc" style="margin-top:10px">Zrušit</button>':''}</div>`:`<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="mut" style="font-size:14px">${g?'EIC kód':'EAN kód'}</div><b style="font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums">${esc(s.meter_id)}</b></div><button class="del" style="background:var(--bg);color:var(--pri)" id="mide">Změnit</button></div>`}</div>
  <h3>Ceny dodavatele</h3>
  ${g?'':`<label>Distribuční sazba</label><select data-c="distribution_rate" id="rate"><option value="">– vyberte –</option>${SAZBY.map(x=>`<option value="${x[0]}" ${s.distribution_rate==x[0]?'selected':''}>${x[0].toUpperCase()} – ${x[1]}</option>`).join('')}</select><p class="mut" style="margin:4px 0 0">Najdete ji na vyúčtování elektřiny, např. „Distribuční sazba D25D“.</p>`}
  ${g?'':`<button class="tg" id="two" role="switch" aria-checked="${two}"><span>Mám dva tarify (vysoký a nízký)</span><i class="${two?'on':''}"><b></b></i></button>`}
@@ -162,6 +164,13 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  ${adm&&V==me.id?`<button class="btn sec" id="sva">Uložit a nastavit ceny všem uživatelům</button><p class="mut">Všem uživatelům přepíše ceny, distribuci, dodavatele a smlouvu pro ${g?'plyn':'elektřinu'}. Zálohy, termín vyúčtování${g?' a přepočet m³ na kWh':' a volba jednoho či dvou tarifů'} zůstanou každému jeho vlastní. Uživatelé si ceny potom můžou sami upravit.</p>`:''}</div>
  <div class="card"><b style="font-size:20px">${V==me.id?'Můj účet':'Účet uživatele'}</b><p style="margin:8px 0 0">${esc(me2.full_name||'–')}<br><span class="mut">${esc(me2.email||me.email)}</span></p>${V==me.id?'<button class="btn sec" id="out2">Odhlásit se</button>':''}</div>`;
  const keep=()=>{S[E]={...S[E],...grab()}};
+ if($('#mide'))$('#mide').onclick=()=>{keep();MEDIT=true;settings(adm);$('#mid').focus()};
+ if($('#midc'))$('#midc').onclick=()=>{keep();MEDIT=false;settings(adm)};
+ if($('#mids'))$('#mids').onclick=async e=>{const v=$('#mid').value.replace(/\s/g,'').toUpperCase(),b=e.target;
+  if(v&&!(g?/^27Z[0-9A-Z]{13}$/:/^859182\d{12}$/).test(v)){$('#miderr').textContent=g?'EIC má 16 znaků a začíná 27Z.':'EAN má 18 číslic a začíná 859182.';return}
+  if((S[E].meter_id||'')&&!b.dataset.s){b.dataset.s=1;b.textContent='Opravdu změnit?';return}
+  const dr=grab();const{error}=await sb.from('energy_settings').update({meter_id:v}).eq('user_id',V).eq('energy',E);if(error){$('#miderr').textContent='Nepodařilo se uložit: '+error.message;return}
+  MEDIT=false;msg='';ok=(g?'EIC':'EAN')+' uložen.';await load();S[E]={...S[E],...dr};render()};
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
  $('#ct').onchange=()=>{keep();settings(adm)};
  if($('#rate'))$('#rate').onchange=e=>{keep();const v=e.target.value;if(v)S[E].two_tariffs=!['D01d','D02d'].includes(v);settings(adm)};
@@ -207,7 +216,7 @@ async function admin(){const m=$('#m');if(AU==null){m.innerHTML='<h2>Správa</h2
   if($('#udl'))$('#udl').onclick=e=>{const b=e.target;if(!b.dataset.s){b.dataset.s=1;b.textContent='Opravdu smazat i se všemi odečty?';return}if(V==u.id)V=me.id;run({action:'delete',id:u.id},'Účet '+u.email+' byl smazán.',true)}}
  $('#nadd').onclick=()=>{const e=$('#ne').value.trim(),p=$('#np').value;if(!e||p.length<8){msg='Vyplňte e-mail a heslo (alespoň 8 znaků).';ok='';admin();return}run({action:'create',email:e,password:p,full_name:$('#nn').value,role:$('#nr').value},'Účet '+e+' je založený s heslem: '+p)};
  $('#bk').onclick=async()=>{const st=(await sb.from('energy_settings').select('*')).data||[],ad=(await sb.from('advance_changes').select('*')).data||[];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({exported:new Date().toISOString(),profiles:U,settings:st,advance_changes:ad,readings:R},null,1)],{type:'application/json'}));a.download='moje-energie-zaloha.json';a.click()}}
-document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{E=b.dataset.e;msg=ok='';render()});
+document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{E=b.dataset.e;msg=ok='';MEDIT=false;render()});
 $('#out').onclick=()=>logout();
 async function logout(m){try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}
