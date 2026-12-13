@@ -32,6 +32,7 @@ h3{font-size:20px;margin:20px 0 4px}.dist{border:2px dashed var(--bd);border-rad
 .smile{font-size:52px;line-height:1;flex:0 0 auto}.rmsg{font-weight:700;font-size:min(18px,4.35vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row>b{white-space:nowrap;flex:0 0 auto}.row>span{min-width:0}
 .conv{border:2px solid var(--gas);background:var(--gasb);border-radius:16px;padding:2px 14px 14px;margin-top:14px}.conv input{border-color:var(--gas)}
+.cfm{border:2px solid var(--el);background:var(--elb);border-radius:16px;padding:14px;margin-top:16px}.cfm .row{font-size:16px}.cfm .btn{margin-top:12px}
 .hide{display:none!important}
 </style></head><body>
 <header><span id="ttl">Moje energie</span><button id="out" class="hide">Odhlásit</button></header>
@@ -44,10 +45,10 @@ const sb=supabase.createClient('https://acadpgupirgepvtbnklf.supabase.co','eyJhb
 const $=s=>document.querySelector(s),f=n=>(+n||0).toLocaleString('cs-CZ',{maximumFractionDigits:2}),kc=n=>f(Math.round(n))+' Kč',pn=v=>parseFloat(String(v).replace(',','.'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAP={coef:'conversion',price:'price_per_kwh',priceLow:'price_low_per_kwh',dist:'distribution_price_per_kwh',distLow:'distribution_price_low_per_kwh',fee:'monthly_fee',distFee:'distribution_monthly_fee',adv:'monthly_advance',bm:'billing_month',bd:'billing_day',two:'two_tariffs',sup:'supplier',tar:'tariff_name'};
-let E='gas',T='home',me=null,AU=null,EU=null,V=null,CMP=false,P=null,S={gas:{},electricity:{}},R=[],A=[],U=[],F=[],msg='',ok='';
+let E='gas',T='home',me=null,AU=null,EU=null,V=null,CMP=false,ORIG={gas:{},electricity:{}},P=null,S={gas:{},electricity:{}},R=[],A=[],U=[],F=[],msg='',ok='';
 function setOf(){const o={};const s=S[E]||{};for(const k in MAP)o[k]=s[MAP[k]]??(k=='coef'?1:k=='bm'||k=='bd'?1:k=='two'?false:'');return o}
 async function load(){if(!V)V=me.id;const [p,s,r,ac]=await Promise.all([sb.from('profiles').select('*').eq('id',me.id).single(),sb.from('energy_settings').select('*').eq('user_id',V||me.id),sb.from('readings').select('*').order('reading_date'),sb.from('advance_changes').select('*').eq('user_id',V).order('from_month')]);
- P=p.data;S={gas:{},electricity:{}};(s.data||[]).forEach(x=>S[x.energy]=x);R=r.data||[];A=ac.data||[];
+ P=p.data;S={gas:{},electricity:{}};(s.data||[]).forEach(x=>S[x.energy]=x);ORIG=JSON.parse(JSON.stringify(S));R=r.data||[];A=ac.data||[];
  if(P&&P.role=='admin'){const [u,l]=await Promise.all([sb.from('profiles').select('*').order('created_at'),sb.from('login_failures').select('*').order('created_at',{ascending:false}).limit(20)]);U=u.data||[];F=l.data||[]}render()}
 function rs(){return R.filter(x=>x.energy==E&&x.user_id==V).sort((a,b)=>a.reading_date<b.reading_date?-1:1)}
 const kw=(r,c)=>({a:r.value*c,b:(r.value_low||0)*c});
@@ -139,7 +140,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  <label>Typ smlouvy</label><select data-c="contract_type" id="ct">${[['indefinite','Doba neurčitá'],['fixed','Fixace'],['spot','Spot']].map(x=>`<option value="${x[0]}" ${(s.contract_type||'indefinite')==x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>
  ${s.contract_type=='fixed'?`<label>Konec fixace</label><input data-c="fixation_end" type="date" value="${s.fixation_end||''}">`:''}
  <div class="err">${esc(msg)}</div><div class="ok2">${esc(ok)}</div>
- <button class="btn" id="sv">Uložit – ${g?'Plyn':'Elektřina'}</button>
+ <div id="cfm"></div><button class="btn" id="sv">Uložit – ${g?'Plyn':'Elektřina'}</button>
  ${adm&&V==me.id?`<button class="btn sec" id="sva">Uložit a nastavit ceny všem uživatelům</button><p class="mut">Všem uživatelům přepíše ceny, distribuci, dodavatele a smlouvu pro ${g?'plyn':'elektřinu'}. Zálohy, termín vyúčtování${g?' a přepočet m³ na kWh':' a volba jednoho či dvou tarifů'} zůstanou každému jeho vlastní. Uživatelé si ceny potom můžou sami upravit.</p>`:''}</div>
  <div class="card"><b style="font-size:20px">${V==me.id?'Můj účet':'Účet uživatele'}</b><p style="margin:8px 0 0">${esc(me2.full_name||'–')}<br><span class="mut">${esc(me2.email||me.email)}</span></p>${V==me.id?'<button class="btn sec" id="out2">Odhlásit se</button>':''}</div>`;
  const keep=()=>{S[E]={...S[E],...grab()}};
@@ -157,8 +158,15 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
   if(!error&&!(data&&data.length))({error}=await sb.from('energy_settings').insert({...o,user_id:V,energy:E}));
   if(!error&&all){const t={};TARIF.forEach(k=>{if(k in o)t[k]=o[k]});({error}=await sb.from('energy_settings').update(t).eq('energy',E).neq('user_id',V))}
   if(error){msg='Nepodařilo se uložit: '+error.message;ok='';settings(adm)}else{msg='';ok=all?'Uloženo a nastaveno všem uživatelům.':'Uloženo.';await load()}};
- $('#sv').onclick=()=>save(false);
- if($('#sva'))$('#sva').onclick=e=>{const b=e.target;if(!b.dataset.s){b.dataset.s=1;b.textContent='Opravdu přepsat ceny všem?';return}save(true)}}
+ const LB={distribution_rate:'Distribuční sazba',two_tariffs:'Dva tarify',price_per_kwh:two?'Cena VT za kWh':'Cena za kWh',price_low_per_kwh:'Cena NT za kWh',monthly_fee:'Paušál za měsíc',distribution_price_per_kwh:two?'Distribuce VT za kWh':'Distribuce za kWh',distribution_price_low_per_kwh:'Distribuce NT za kWh',distribution_monthly_fee:'Distribuce – stálá platba',conversion:'Přepočet m³ na kWh',monthly_advance:'Měsíční záloha',billing_day:'Den vyúčtování',billing_month:'Měsíc vyúčtování',supplier:'Dodavatel',tariff_name:'Název tarifu',contract_type:'Typ smlouvy',fixation_end:'Konec fixace'};
+ const CT={indefinite:'Doba neurčitá',fixed:'Fixace',spot:'Spot'},sh=(k,v)=>v==null||v===''?'–':k=='two_tariffs'?(v?'ano':'ne'):k=='contract_type'?CT[v]||v:k=='billing_month'?MES[v-1]:k=='fixation_end'?dcz(v):typeof v=='number'?nv(v):String(v);
+ const ask=all=>{const o=grab(),O=ORIG[E]||{},nz=(k,v)=>k=='two_tariffs'?!!v:(v??''),ch=Object.keys(o).filter(k=>LB[k]&&String(nz(k,o[k]))!==String(nz(k,O[k])));
+  const box=$('#cfm');if(!ch.length&&!all){msg='';ok='Nic se nezměnilo.';keep();settings(adm);return}
+  box.innerHTML=`<div class="cfm"><b>${all?'Opravdu nastavit tyto ceny všem uživatelům?':'Opravdu uložit tyto změny?'}</b>${ch.length?ch.map(k=>`<div class="row"><span>${LB[k]}</span><span style="text-align:right"><s class="mut">${esc(sh(k,O[k]))}</s> → <b>${esc(sh(k,o[k]))}</b></span></div>`).join(''):'<p class="mut">Vaše vlastní nastavení se nemění.</p>'}<div style="display:flex;gap:10px"><button class="btn" id="cy">Ano</button><button class="btn sec" id="cn">Zpět</button></div></div>`;
+  $('#sv').classList.add('hide');if($('#sva'))$('#sva').classList.add('hide');box.scrollIntoView({behavior:'smooth',block:'center'});
+  $('#cy').onclick=()=>save(all);$('#cn').onclick=()=>{box.innerHTML='';$('#sv').classList.remove('hide');if($('#sva'))$('#sva').classList.remove('hide')}};
+ $('#sv').onclick=()=>ask(false);
+ if($('#sva'))$('#sva').onclick=()=>ask(true)}
 async function api(body){const{data,error}=await sb.functions.invoke('admin-users',{body});if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}return data}
 async function loadAU(){try{AU=(await api({action:'list'})).users;msg=msg||''}catch(e){AU=[];if(/přihlášen/.test(e.message)){await logout('Přihlášení vypršelo, přihlaste se prosím znovu.');return}msg='Nepodařilo se načíst uživatele: '+e.message}}
 const dt=d=>d?new Date(d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'nikdy';
