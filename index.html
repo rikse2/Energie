@@ -206,6 +206,7 @@ const dt=d=>d?new Date(d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',
 async function admin(){const m=$('#m');if(AU==null){m.innerHTML='<h2>Správa</h2><div class="card mut">Načítám…</div>';await loadAU();if(!me)return}
  const row=x=>{const sel=EU==x.id,self=x.id==me.id;return `<div class="row" style="flex-wrap:wrap"><span style="flex:1;min-width:0"><b>${esc(x.full_name||'–')}</b> <span class="bdg ${x.role=='admin'?'adm':''}">${x.role=='admin'?'Správce':'Uživatel'}</span><br><span class="mut" style="word-break:break-all">${esc(x.email)}</span><br><span class="mut">Poslední přihlášení: ${dt(x.last_sign_in_at)}</span></span><button class="del" style="background:var(--bg);color:var(--pri)" data-u="${x.id}">${sel?'Zavřít':'Upravit'}</button>
   ${sel?`<div style="flex-basis:100%"><label>Jméno</label><input id="un" value="${esc(x.full_name)}"><button class="btn sec" id="usn">Uložit jméno</button>
+  <label>E-mail (přihlašovací jméno)</label><input id="ue" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(x.email)}"><button class="btn sec" id="use">Uložit e-mail</button>
   <label>Nové heslo (min. 8 znaků)</label><input id="up" type="text" autocomplete="off" placeholder="napište nové heslo"><button class="btn sec" id="usp">Nastavit heslo</button>
   ${self?'':`<label>Role</label><select id="ur"><option value="user">Uživatel</option><option value="admin" ${x.role=='admin'?'selected':''}>Správce</option></select><button class="btn sec" id="usr">Uložit roli</button><button class="btn" style="background:var(--bad)" id="udl">Smazat účet</button>`}</div>`:''}</div>`};
  m.innerHTML=`<h2>Správa</h2>${msg?`<div class="card err" style="margin-top:0">${esc(msg)}</div>`:''}${ok?`<div class="card ok2" style="margin-top:0">${esc(ok)}</div>`:''}
@@ -216,6 +217,8 @@ async function admin(){const m=$('#m');if(AU==null){m.innerHTML='<h2>Správa</h2
  m.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{EU=EU==b.dataset.u?null:b.dataset.u;msg=ok='';admin()});
  const u=AU&&AU.find(x=>x.id==EU);
  if(u){$('#usn').onclick=()=>run({action:'set_name',id:u.id,full_name:$('#un').value},'Jméno uloženo.');
+  $('#use').onclick=e=>{const v=$('#ue').value.trim().toLowerCase(),bt=e.target;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){msg='Zadejte platný e-mail.';ok='';admin();return}if(v==u.email){msg='';ok='E-mail se nezměnil.';admin();return}
+   if(!bt.dataset.s){bt.dataset.s=1;bt.textContent='Opravdu změnit na '+v+'?';return}run({action:'set_email',id:u.id,email:v},'E-mail změněn na '+v+'. Uživatel se odteď přihlašuje novým e-mailem.')};
   $('#usp').onclick=()=>{const p=$('#up').value;if(p.length<8){msg='Heslo musí mít alespoň 8 znaků.';ok='';admin();return}run({action:'set_password',id:u.id,password:p},'Heslo pro '+u.email+' je nastavené: '+p,true)};
   if($('#usr'))$('#usr').onclick=()=>run({action:'set_role',id:u.id,role:$('#ur').value},'Role uložena.');
   if($('#udl'))$('#udl').onclick=e=>{const b=e.target;if(!b.dataset.s){b.dataset.s=1;b.textContent='Opravdu smazat i se všemi odečty?';return}if(V==u.id)V=me.id;run({action:'delete',id:u.id},'Účet '+u.email+' byl smazán.',true)}}
