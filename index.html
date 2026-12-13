@@ -100,6 +100,7 @@ function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u
  if(T=='adm'&&adm)admin()}
 const MES=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
 const nv=v=>v==null||v===''?'':String(v).replace('.',',');
+const SAZBY=[['D01d','malá spotřeba, jeden tarif'],['D02d','běžná spotřeba, jeden tarif'],['D25d','bojler – ohřev vody, NT 8 h'],['D26d','akumulační vytápění, NT 8 h'],['D27d','elektromobil, NT 8 h'],['D35d','kombinované vytápění'],['D45d','přímotop'],['D56d','tepelné čerpadlo'],['D57d','elektrické topení'],['D61d','víkendový provoz']];
 const TARIF=['price_per_kwh','price_low_per_kwh','monthly_fee','distribution_price_per_kwh','distribution_price_low_per_kwh','distribution_monthly_fee','conversion','supplier','tariff_name','contract_type','fixation_end'];
 function grab(){const o={};$('#m').querySelectorAll('[data-c]').forEach(i=>{const k=i.dataset.c;o[k]=i.dataset.t=='n'?(pn(i.value)||0):i.dataset.t=='i'?+i.value:i.value||(k=='fixation_end'?null:'')});o.two_tariffs=!!(S[E]&&S[E].two_tariffs);if(o.contract_type!='fixed')o.fixation_end=null;return o}
 function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tariffs,me2=U.find(x=>x.id==V)||P||{};
@@ -108,6 +109,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  const adv=A.filter(x=>x.energy==E);
  m.innerHTML=`<h2>Nastavení</h2><div class="card"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">${g?'🔥':'⚡'}</span><b style="font-size:22px">${g?'Plyn':'Elektřina'}</b></div>
  <h3>Ceny dodavatele</h3>
+ ${g?'':`<label>Distribuční sazba</label><select data-c="distribution_rate" id="rate"><option value="">– vyberte –</option>${SAZBY.map(x=>`<option value="${x[0]}" ${s.distribution_rate==x[0]?'selected':''}>${x[0].toUpperCase()} – ${x[1]}</option>`).join('')}</select><p class="mut" style="margin:4px 0 0">Najdete ji na vyúčtování elektřiny, např. „Distribuční sazba D25D“.</p>`}
  ${g?'':`<button class="tg" id="two" role="switch" aria-checked="${two}"><span>Mám dva tarify (vysoký a nízký)</span><i class="${two?'on':''}"><b></b></i></button>`}
  ${g?inp('price_per_kwh','Cena plynu za 1 kWh (Kč)'):two?inp('price_per_kwh','Vysoký tarif – cena za 1 kWh (Kč)')+inp('price_low_per_kwh','Nízký tarif – cena za 1 kWh (Kč)'):inp('price_per_kwh','Cena elektřiny za 1 kWh (Kč)')}
  ${inp('monthly_fee','Paušál za měsíc (Kč)')}
@@ -131,6 +133,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  const keep=()=>{S[E]={...S[E],...grab()}};
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
  $('#ct').onchange=()=>{keep();settings(adm)};
+ if($('#rate'))$('#rate').onchange=e=>{keep();const v=e.target.value;if(v)S[E].two_tariffs=!['D01d','D02d'].includes(v);settings(adm)};
  $('#bmo').onchange=()=>{keep();const n=new Date(2024,S[E].billing_month,0).getDate();if(S[E].billing_day>n)S[E].billing_day=n;settings(adm)};
  if($('#out2'))$('#out2').onclick=()=>logout();
  $('#adb').onclick=()=>{$('#adf').classList.remove('hide');$('#adb').classList.add('hide');$('#ada').focus()};
