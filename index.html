@@ -31,6 +31,7 @@ h3{font-size:20px;margin:20px 0 4px}.dist{border:2px dashed var(--bd);border-rad
 .curp{border:2px solid var(--pri)}.row.hr.old{color:var(--mut)}.row.hr.old b{font-weight:600}
 .smile{font-size:52px;line-height:1;flex:0 0 auto}.rmsg{font-weight:700;font-size:min(18px,4.35vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row>b{white-space:nowrap;flex:0 0 auto}.row>span{min-width:0}
+.conv{border:2px solid var(--gas);background:var(--gasb);border-radius:16px;padding:2px 14px 14px;margin-top:14px}.conv input{border-color:var(--gas)}
 .hide{display:none!important}
 </style></head><body>
 <header><span id="ttl">Moje energie</span><button id="out" class="hide">Odhlásit</button></header>
@@ -127,7 +128,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  <div class="dist"><h3 style="margin-top:0">Distribuce</h3><p class="mut" style="margin:0">Platby za dopravu energie – na vyúčtování bývají uvedené zvlášť.</p>
  ${two?inp('distribution_price_per_kwh','Distribuce – vysoký tarif, cena za 1 kWh (Kč)')+inp('distribution_price_low_per_kwh','Distribuce – nízký tarif, cena za 1 kWh (Kč)'):inp('distribution_price_per_kwh','Distribuce – cena za 1 kWh (Kč)')}
  ${inp('distribution_monthly_fee',g?'Distribuce – stálá platba za měsíc (Kč)':'Distribuce – stálá platba za jistič za měsíc (Kč)')}</div>
- ${g?inp('conversion','Přepočet: 1 m³ = kolik kWh','Přesnou hodnotu najdete na vyúčtování plynu.'):''}
+ ${g?`<div class="conv">${inp('conversion','Přepočet: 1 m³ = kolik kWh','Přesnou hodnotu najdete na vyúčtování plynu (objemový koeficient × spalné teplo). Je jen vaše – nastavení cen všem ji nemění.')}</div>`:''}
  <h3>Zálohy</h3>${inp('monthly_advance','Měsíční záloha (Kč)')}
  <label>Změny zálohy během roku</label><p class="mut" style="margin:0 0 6px">Když se záloha změní, přidejte měsíc, od kterého platí nová částka.</p>
  ${adv.map(x=>`<div class="row"><span>od <b>${MES[+x.from_month.slice(5,7)-1]} ${x.from_month.slice(0,4)}</b>: ${kc(x.amount)}</span><button class="del" data-ad="${x.id}">Smazat</button></div>`).join('')}
