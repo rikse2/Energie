@@ -82,7 +82,7 @@ function ip(L,d,key){const t=+new Date(d);let p=null,n=null;for(const r of L){co
  if(!p||!n)return null;const pt=+new Date(p.reading_date),nt=+new Date(n.reading_date),pv=+(p[key]||0),nv2=+(n[key]||0);return pt==nt?pv:pv+(nv2-pv)*(t-pt)/(nt-pt)}
 function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;const ld=new Date(L[L.length-1].reading_date);
  const md=(y,m)=>new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);
- const use=(y,m)=>{const a=md(y,m),b=md(y,m+1),va=ip(L,a,'value'),vb=ip(L,b,'value');if(va==null||vb==null)return null;
+ const use=(y,m)=>{const a=md(y,m),b=md(y,m+1),va=ip(L,a,'value'),vb=ip(L,b,'value');if(va==null||vb==null)return null;if(!L.some(r=>r.reading_date>=a&&r.reading_date<b))return null;
   const na=c.two?ip(L,a,'value_low'):0,nb=c.two?ip(L,b,'value_low'):0,vt=(vb-va)*k,nt=c.two?(nb-na)*k:0;
   return{kwh:vt+nt,vt,nt,kc:vt*(+c.price+ +c.dist)+nt*(+c.priceLow+ +c.distLow)+(+c.fee+ +c.distFee)}};
  const end=new Date(Date.UTC(ld.getFullYear(),ld.getMonth(),1));const out=[];
@@ -90,7 +90,7 @@ function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null
  return out}
 const fk=v=>f(Math.round(v));
 function cmpView(){const D=cmpData();if(!D)return '<p class="mut">Pro porovnání zadejte alespoň dva odečty.</p>';
- const rows=D.filter(x=>x.cur||x.prev);if(!rows.length)return '<p class="mut">Zatím nejsou odečty pokrývající celé měsíce.</p>';
+ const rows=D.filter(x=>x.cur&&x.prev);if(!rows.length)return '<p class="mut">Zatím není co porovnat: potřebujete odečet ve stejném měsíci letos i loni.</p>';
  const mx=Math.max(1,...rows.flatMap(x=>[x.cur?x.cur.kwh:0,x.prev?x.prev.kwh:0]));
  const both=rows.filter(x=>x.cur&&x.prev),sc=both.reduce((a,x)=>a+x.cur.kwh,0),sp=both.reduce((a,x)=>a+x.prev.kwh,0),kc1=both.reduce((a,x)=>a+x.cur.kc,0),kc0=both.reduce((a,x)=>a+x.prev.kc,0);
  const pct=(a,b)=>b>0?Math.round((a-b)/b*100):null,pill=v=>v==null?'<span class="mut">–</span>':`<span class="pill ${v>0?'up':v<0?'dn':'eq'}">${v>0?'▲ +':v<0?'▼ ':''}${v} %</span>`;
