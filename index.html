@@ -101,7 +101,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  ${s.contract_type=='fixed'?`<label>Konec fixace</label><input data-c="fixation_end" type="date" value="${s.fixation_end||''}">`:''}
  <div class="err">${esc(msg)}</div><div class="ok2">${esc(ok)}</div>
  <button class="btn" id="sv">Uložit – ${g?'Plyn':'Elektřina'}</button>
- ${adm?`<button class="btn sec" id="sva">Uložit a nastavit ceny všem uživatelům</button><p class="mut">Všem uživatelům přepíše ceny, distribuci, ${g?'přepočet, ':''}dodavatele a smlouvu pro ${g?'plyn':'elektřinu'}. Zálohy, termín vyúčtování${g?'':' a volba jednoho či dvou tarifů'} zůstanou každému jeho vlastní. Uživatelé si ceny potom můžou sami upravit.</p>`:''}</div>
+ ${adm&&V==me.id?`<button class="btn sec" id="sva">Uložit a nastavit ceny všem uživatelům</button><p class="mut">Všem uživatelům přepíše ceny, distribuci, ${g?'přepočet, ':''}dodavatele a smlouvu pro ${g?'plyn':'elektřinu'}. Zálohy, termín vyúčtování${g?'':' a volba jednoho či dvou tarifů'} zůstanou každému jeho vlastní. Uživatelé si ceny potom můžou sami upravit.</p>`:''}</div>
  <div class="card"><b style="font-size:20px">${V==me.id?'Můj účet':'Účet uživatele'}</b><p style="margin:8px 0 0">${esc(me2.full_name||'–')}<br><span class="mut">${esc(me2.email||me.email)}</span></p>${V==me.id?'<button class="btn sec" id="out2">Odhlásit se</button>':''}</div>`;
  const keep=()=>{S[E]={...S[E],...grab()}};
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
