@@ -84,26 +84,28 @@ const MS=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','
 function ip(L,d,key){const t=+new Date(d);let p=null,n=null;for(const r of L){const x=+new Date(r.reading_date);if(x<=t)p=r;if(x>=t&&!n)n=r}
  if(!p||!n)return null;const pt=+new Date(p.reading_date),nt=+new Date(n.reading_date),pv=+(p[key]||0),nv2=+(n[key]||0);return pt==nt?pv:pv+(nv2-pv)*(t-pt)/(nt-pt)}
 function cmpData(){const L=rs(),c=setOf(),k=+c.coef||1;if(L.length<2)return null;
- const to=L[L.length-1].reading_date,ps=pStartAt(to);if(ps>=to)return null;const D=Date.parse,sh=(d,n)=>(+d.slice(0,4)-n)+d.slice(4);
+ const last=L[L.length-1].reading_date,ps=pStartAt(last),D=Date.parse,sh=(d,n)=>(+d.slice(0,4)-n)+d.slice(4),to=sh(ps,-1);
  const seg=(a,b)=>{const va=ip(L,a,'value'),vb=ip(L,b,'value');if(va==null||vb==null)return null;if(!L.some(r=>r.reading_date>=a&&r.reading_date<=b))return null;
   const na=c.two?ip(L,a,'value_low'):0,nb=c.two?ip(L,b,'value_low'):0,vt=(vb-va)*k,nt=c.two?(nb-na)*k:0,mo=(D(b)-D(a))/864e5/30.44;
   return{kwh:vt+nt,vt,nt,kc:vt*(+c.price+ +c.dist)+nt*(+c.priceLow+ +c.distLow)+mo*(+c.fee+ +c.distFee)}};
  const rows=[];let y=+ps.slice(0,4),m=+ps.slice(5,7);
  for(let g=0;g<40;g++){const ms=y+'-'+p2(m)+'-01',ny=m==12?y+1:y,nm=m==12?1:m+1,me=ny+'-'+p2(nm)+'-01';if(ms>=to)break;
   const a=ms<ps?ps:ms,b=me>to?to:me;if(b>a)rows.push({l:MS[m-1],y,a,b,part:a!=ms||b!=me,v:[0,1,2].map(n=>seg(sh(a,n),sh(b,n)))});y=ny;m=nm}
- return{ps,to,sh,rows,tot:[0,1,2].map(n=>seg(sh(ps,n),sh(to,n)))}}
+ return{ps,to,last,sh,rows}}
 const fk=v=>f(Math.round(v));
 const sd=d=>(+d.slice(8,10))+'.'+(+d.slice(5,7))+'.'+d.slice(2,4);
-function cmpAll(D){const YS=[0,1,2],COL=['var(--pri)','oklch(0.55 0.015 95)','oklch(0.75 0.01 95)'],NM=['Toto období','Před rokem','Před 2 lety'];
- const rows=D.rows.filter(x=>x.v[0]&&(x.v[1]||x.v[2]));
- const pc=(a,b)=>b&&b.kwh>0?Math.round((a.kwh-b.kwh)/b.kwh*100):null;
- const sum=`<p class="mut" style="margin:6px 0 0;font-size:14px">Zúčtovací období od ${dcz(D.ps)} do posledního odečtu ${dcz(D.to)} a stejné úseky v minulých letech.</p><div class="cmp4">${YS.map(i=>{const u=D.tot[i];return `<div class="c4${i==0?' now':''}"><span>${NM[i]}</span>${u?`<b>${fk(u.kwh)}<em> kWh</em></b><small>${kc(u.kc)}</small>`:'<b class="mut">–</b><small>bez odečtů</small>'}<small class="dr">${sd(D.sh(D.ps,i))}–${sd(D.sh(D.to,i))}</small>${i>0&&u&&D.tot[0]?`<small class="${D.tot[0].kwh>u.kwh?'up':'dn'}" style="font-weight:800">letos ${(()=>{const q=pc(D.tot[0],u);return (q>0?'+':'')+q+' %'})()}</small>`:''}</div>`}).join('')}</div>`;
- if(!rows.length)return sum+'<p class="mut">Po měsících zatím není co porovnat: potřebujete odečty ve stejných měsících zúčtovacího období i v minulých letech.</p>';
+function cmpAll(D){const COL=['var(--pri)','oklch(0.55 0.015 95)','oklch(0.75 0.01 95)'],NM=['toto období','před rokem','před 2 lety'];
+ const end=D.sh(D.to,0),endD=new Date(Date.parse(end)-864e5).toISOString().slice(0,10);
+ const head=`<p class="mut" style="margin:6px 0 0;font-size:14px">Zúčtovací období <b style="color:var(--tx)">${dcz(D.ps)} – ${dcz(endD)}</b> a stejná období v minulých letech. Spotřeba v kWh.</p>`;
+ const rows=D.rows.filter(x=>x.v.some(Boolean));
+ if(!rows.length)return head+'<p class="mut">Zatím není co porovnat: potřebujete odečty ve stejných měsících zúčtovacího období i v minulých letech.</p>';
+ const pc=(a,b)=>a&&b&&b.kwh>0?Math.round((a.kwh-b.kwh)/b.kwh*100):null;
  const mx=Math.max(1,...rows.flatMap(x=>x.v.map(u=>u?u.kwh:0))),H=130;
- const lg=`<div class="lg">${[2,1,0].map(i=>`<span><i style="background:${COL[i]}"></i>${NM[i].toLowerCase()}</span>`).join('')}</div>`;
+ const lg=`<div class="lg">${[2,1,0].map(i=>`<span><i style="background:${COL[i]}"></i>${NM[i]}</span>`).join('')}</div>`;
  const chart=`<div class="cchart"><div class="grid"><i></i><i></i><i></i></div><div class="bars2 b4">${rows.map(x=>`<div><div class="pr">${[2,1,0].map(i=>{const u=x.v[i];return `<span class="st" title="${u?fk(u.kwh)+' kWh':'bez dat'}"><i style="height:${u?Math.max(2,u.kwh/mx*H):0}px;background:${COL[i]}"></i></span>`}).join('')}</div>${x.l}<br>${String(x.y).slice(2)}</div>`).join('')}</div></div>`;
- const table=`<div class="ctab"><div class="ct ct4 ch"><span>Měsíc</span><span>Teď</span><span>−1 rok</span><span>−2 roky</span></div>${rows.slice().reverse().map(x=>`<div class="ct ct4"><span><b>${x.l}</b><small>${x.part?(x.a.slice(8,10)!='01'?'od '+(+x.a.slice(8,10))+'.':'do '+(+x.b.slice(8,10))+'.'):x.y}</small></span><span><b>${fk(x.v[0].kwh)}</b><small>${kc(x.v[0].kc)}</small></span>${[1,2].map(i=>{const u=x.v[i];if(!u)return '<span class="pv"><span class="mut">–</span></span>';const q=pc(x.v[0],u);return `<span class="pv"><b>${fk(u.kwh)}</b><small class="${q>0?'up':'dn'}">${q==null?'':(q>0?'+':'')+q+' %'}</small></span>`}).join('')}</div>`).join('')}</div>`;
- return sum+lg+chart+'<div class="sect" style="margin-top:16px">Po měsících zúčtovacího období · kWh</div>'+table+'<p class="mut" style="margin:10px 0 0;font-size:13px">Procenta = o kolik je teď spotřeba vyšší (červeně) nebo nižší (zeleně) než ve stejném měsíci dřívějšího roku. Ceny jsou podle současného nastavení.</p>'}
+ const dd=x=>x.part?(x.a.slice(8,10)!='01'?'od '+(+x.a.slice(8,10))+'.':'do '+(+new Date(Date.parse(x.b)-864e5).toISOString().slice(8,10))+'.'):'';
+ const table=`<div class="ctab"><div class="ct ct4 ch"><span>Měsíc</span><span>Teď</span><span>−1 rok</span><span>−2 roky</span></div>${rows.map(x=>`<div class="ct ct4"><span><b>${x.l}</b><small>${x.y}${dd(x)?' · '+dd(x):''}</small></span><span>${x.v[0]?`<b>${fk(x.v[0].kwh)}</b>`:'<span class="mut">–</span>'}</span>${[1,2].map(i=>{const u=x.v[i];if(!u)return '<span class="pv"><span class="mut">–</span></span>';const q=pc(x.v[0],u);return `<span class="pv"><b>${fk(u.kwh)}</b>${q==null?'':`<small class="${q>0?'up':'dn'}">${(q>0?'+':'')+q} %</small>`}</span>`}).join('')}</div>`).join('')}</div>`;
+ return head+lg+chart+'<div class="sect" style="margin-top:16px">Po měsících · kWh</div>'+table+'<p class="mut" style="margin:10px 0 0;font-size:13px">Procenta = o kolik je teď spotřeba vyšší (červeně) nebo nižší (zeleně) než ve stejném měsíci dřívějšího roku. Měsíce bez odečtu jsou označené pomlčkou.</p>'}
 function cmpView(){const D=cmpData();if(!D)return '<p class="mut">Pro porovnání zadejte alespoň dva odečty.</p>';if(CY==0)return cmpAll(D);
  const rows=D.filter(x=>x.cur&&x.prev);if(!rows.length)return '<p class="mut">Zatím není co porovnat: potřebujete odečty ve stejných měsících letos i '+(CY==1?'loni':'před '+CY+' lety')+'.</p>';
  const mx=Math.max(1,...rows.flatMap(x=>[x.cur?x.cur.kwh:0,x.prev?x.prev.kwh:0]));
