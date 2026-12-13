@@ -116,7 +116,7 @@ function cmpAll(D){const UN=E=='gas'?'m³':'kWh',K=E=='gas'?(+setOf().coef||1):1
   const cell=n=>{const v=vals[n];if(v==null)return `<span${n?' class="pv"':''}><span class="mut">–</span></span>`;const base=cnt>1&&v==mn,q=mn>0?Math.round((v-mn)/mn*100):0;
    return `<span class="${n?'pv':''}${base?' base':''}"><b>${fk(v)}</b>${cnt<2?'':base?'<small class="dn">nejméně</small>':`<small class="up">+${q} %</small>`}</span>`};
   return `<div class="ct ct4"><span><b>${MS[+x.a.slice(5,7)-1]}</b><small>${x.y}${dd(x)?' · '+dd(x):''}</small></span>${[0,1,2].map(cell).join('')}</div>`}).join('')}</div>`;
- return lg+chart+`<div class="sect" style="margin-top:16px">Po měsících · ${UN} · od nejnovějšího</div>`+table+'<p class="mut" style="margin:10px 0 0;font-size:13px">V každém měsíci je zeleně označená nejnižší spotřeba ze tří let a u ostatních červeně, o kolik procent je vyšší.</p>'}
+ return `<div class="mut" style="margin-top:4px;font-size:14px">Po měsících · ${UN} · od nejnovějšího</div>`+table+'<p class="mut" style="margin:10px 0 0;font-size:13px">V každém měsíci je zeleně označená nejnižší spotřeba ze tří let a u ostatních červeně, o kolik procent je vyšší.</p>'}
 function cmpView(){const D=cmpData();if(!D)return '<p class="mut">Pro porovnání zadejte alespoň dva odečty.</p>';if(CY==0)return cmpAll(D);
  const rows=D.filter(x=>x.cur&&x.prev);if(!rows.length)return '<p class="mut">Zatím není co porovnat: potřebujete odečty ve stejných měsících letos i '+(CY==1?'loni':'před '+CY+' lety')+'.</p>';
  const mx=Math.max(1,...rows.flatMap(x=>[x.cur?x.cur.kwh:0,x.prev?x.prev.kwh:0]));
