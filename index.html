@@ -112,7 +112,7 @@ function render(){if(!me)return login();const adm=P&&P.role=='admin',c=setOf(),u
 const MES=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
 const nv=v=>v==null||v===''?'':String(v).replace('.',',');
 const SAZBY=[['D01d','malá spotřeba, jeden tarif'],['D02d','běžná spotřeba, jeden tarif'],['D25d','bojler – ohřev vody, NT 8 h'],['D26d','akumulační vytápění, NT 8 h'],['D27d','elektromobil, NT 8 h'],['D35d','kombinované vytápění'],['D45d','přímotop'],['D56d','tepelné čerpadlo'],['D57d','elektrické topení'],['D61d','víkendový provoz']];
-const TARIF=['price_per_kwh','price_low_per_kwh','monthly_fee','distribution_price_per_kwh','distribution_price_low_per_kwh','distribution_monthly_fee','conversion','supplier','tariff_name','contract_type','fixation_end'];
+const TARIF=['price_per_kwh','price_low_per_kwh','monthly_fee','distribution_price_per_kwh','distribution_price_low_per_kwh','distribution_monthly_fee','supplier','tariff_name','contract_type','fixation_end'];
 function grab(){const o={};$('#m').querySelectorAll('[data-c]').forEach(i=>{const k=i.dataset.c;o[k]=i.dataset.t=='n'?(pn(i.value)||0):i.dataset.t=='i'?+i.value:i.value||(k=='fixation_end'?null:'')});o.two_tariffs=!!(S[E]&&S[E].two_tariffs);if(o.contract_type!='fixed')o.fixation_end=null;return o}
 function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tariffs,me2=U.find(x=>x.id==V)||P||{};
  const inp=(k,l,h)=>`<label>${l}</label><input data-c="${k}" data-t="n" inputmode="decimal" value="${nv(s[k])}">${h?`<p class="mut" style="margin:4px 0 0">${h}</p>`:''}`;
@@ -139,7 +139,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  ${s.contract_type=='fixed'?`<label>Konec fixace</label><input data-c="fixation_end" type="date" value="${s.fixation_end||''}">`:''}
  <div class="err">${esc(msg)}</div><div class="ok2">${esc(ok)}</div>
  <button class="btn" id="sv">Uložit – ${g?'Plyn':'Elektřina'}</button>
- ${adm&&V==me.id?`<button class="btn sec" id="sva">Uložit a nastavit ceny všem uživatelům</button><p class="mut">Všem uživatelům přepíše ceny, distribuci, ${g?'přepočet, ':''}dodavatele a smlouvu pro ${g?'plyn':'elektřinu'}. Zálohy, termín vyúčtování${g?'':' a volba jednoho či dvou tarifů'} zůstanou každému jeho vlastní. Uživatelé si ceny potom můžou sami upravit.</p>`:''}</div>
+ ${adm&&V==me.id?`<button class="btn sec" id="sva">Uložit a nastavit ceny všem uživatelům</button><p class="mut">Všem uživatelům přepíše ceny, distribuci, dodavatele a smlouvu pro ${g?'plyn':'elektřinu'}. Zálohy, termín vyúčtování${g?' a přepočet m³ na kWh':' a volba jednoho či dvou tarifů'} zůstanou každému jeho vlastní. Uživatelé si ceny potom můžou sami upravit.</p>`:''}</div>
  <div class="card"><b style="font-size:20px">${V==me.id?'Můj účet':'Účet uživatele'}</b><p style="margin:8px 0 0">${esc(me2.full_name||'–')}<br><span class="mut">${esc(me2.email||me.email)}</span></p>${V==me.id?'<button class="btn sec" id="out2">Odhlásit se</button>':''}</div>`;
  const keep=()=>{S[E]={...S[E],...grab()}};
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
