@@ -225,6 +225,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
  <div class="err">${esc(msg)}</div><div class="ok2">${esc(ok)}</div>
  <div id="cfm"></div><button class="btn" id="sv">Uložit – ${g?'Plyn':'Elektřina'}</button>
  ${adm&&V==me.id?`<button class="btn sec" id="sva">Uložit a nastavit ceny všem uživatelům</button><p class="mut">Všem uživatelům přepíše ceny, distribuci, dodavatele a smlouvu pro ${g?'plyn':'elektřinu'}. Zálohy, termín vyúčtování${g?' a přepočet m³ na kWh':' a volba jednoho či dvou tarifů'} zůstanou každému jeho vlastní. Uživatelé si ceny potom můžou sami upravit.</p>`:''}</div>
+ <div class="card"><b style="font-size:20px">📧 Připomínka e-mailem</b><button class="tg" id="rmd" role="switch" aria-checked="${s.remind!==false}" style="margin-top:8px"><span>${g?'Plyn':'Elektřina'}: poslat e-mail, když odečet chybí déle než 35 dní</span><i class="${s.remind!==false?'on':''}"><b></b></i></button><p class="mut" style="margin:6px 0 0">Na adresu ${esc(me2.email||me.email||'–')}, nejvýš jednou za týden.</p><div class="err" id="rmderr"></div></div>
  <div class="card"><b style="font-size:20px">${V==me.id?'Můj účet':'Účet uživatele'}</b><p style="margin:8px 0 0">${esc(me2.full_name||'–')}<br><span class="mut">${esc(me2.email||me.email)}</span></p>${V==me.id?'<button class="btn sec" id="out2">Odhlásit se</button>':''}</div>`;
  const keep=()=>{S[E]={...S[E],...grab()}};
  if($('#mide'))$('#mide').onclick=()=>{keep();MEDIT=true;settings(adm);$('#mid').focus()};
@@ -234,6 +235,7 @@ function settings(adm){const m=$('#m'),s=S[E]||{},g=E=='gas',two=!g&&!!s.two_tar
   if((S[E].meter_id||'')&&!b.dataset.s){b.dataset.s=1;b.textContent='Opravdu změnit?';return}
   const dr=grab();const{error}=await sb.from('energy_settings').update({meter_id:v}).eq('user_id',V).eq('energy',E);if(error){$('#miderr').textContent='Nepodařilo se uložit: '+error.message;return}
   MEDIT=false;msg='';ok=(g?'EIC':'EAN')+' uložen.';await load();S[E]={...S[E],...dr};render()};
+ $('#rmd').onclick=async()=>{const n=S[E].remind===false;const{error}=await sb.from('energy_settings').update({remind:n}).eq('user_id',V).eq('energy',E);if(error){$('#rmderr').textContent='Nepodařilo se uložit: '+error.message;return}keep();S[E].remind=n;if(ORIG[E])ORIG[E].remind=n;settings(adm)};
  if($('#two'))$('#two').onclick=()=>{keep();S[E].two_tariffs=!S[E].two_tariffs;settings(adm)};
  $('#ct').onchange=()=>{keep();settings(adm)};
  m.querySelectorAll('.mchip').forEach(b=>b.onclick=()=>{const h=m.querySelector('[data-c=skip_months]'),a=new Set(JSON.parse(h.value||'[]')),n=+b.dataset.m;a.has(n)?a.delete(n):a.add(n);h.value=JSON.stringify([...a].sort((x,y)=>x-y));b.classList.toggle('off',a.has(n));b.setAttribute('aria-pressed',!a.has(n))});
